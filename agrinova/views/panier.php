@@ -49,6 +49,11 @@ ob_start();
     </div>
     <div class="form-actions">
         <a class="btn btn-ghost" href="index.php?action=catalogue">Continuer mes achats</a>
+        <form method="post" action="index.php?action=panier_vider" class="inline"
+              data-confirm="Annuler la commande et vider le panier ?">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+            <button type="submit" class="btn btn-danger">Annuler la commande</button>
+        </form>
         <form method="post" action="index.php?action=commande_valider" class="inline"
               data-confirm="Valider la commande de <?= e(money($cart['total'])) ?> ?">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">

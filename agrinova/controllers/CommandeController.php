@@ -101,6 +101,19 @@ class CommandeController
         return null;
     }
 
+    /** Vide tout le panier : l'agriculteur annule ses achats avant de valider. */
+    public function clearCart(array $post): ?string
+    {
+        if (!self::csrfOk($post)) {
+            return 'Jeton de sécurité invalide.';
+        }
+        if (empty($_SESSION['panier'])) {
+            return 'Votre panier est déjà vide.';
+        }
+        unset($_SESSION['panier']);
+        return null;
+    }
+
     /**
      * Contenu détaillé du panier. Les produits supprimés sont retirés automatiquement.
      * @return array{lignes: array, total: float}

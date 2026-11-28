@@ -544,6 +544,7 @@ switch ($action) {
     case 'panier_ajouter':
     case 'panier_modifier':
     case 'panier_retirer':
+    case 'panier_vider':
         AuthController::requireRole('agriculteur');
         if (!$isPost) {
             http_response_code(405);
@@ -552,12 +553,15 @@ switch ($action) {
         $error = match ($action) {
             'panier_ajouter'  => $commandeController->addToCart($_POST),
             'panier_modifier' => $commandeController->updateCart($_POST),
+            'panier_vider'    => $commandeController->clearCart($_POST),
             default           => $commandeController->removeFromCart($_POST),
         };
         if ($error !== null) {
             AuthController::flash('error', $error);
         } elseif ($action === 'panier_ajouter') {
             AuthController::flash('success', 'Produit ajouté au panier.');
+        } elseif ($action === 'panier_vider') {
+            AuthController::flash('success', 'Commande annulée : votre panier a été vidé.');
         }
         header('Location: index.php?action=' . ($error !== null && $action === 'panier_ajouter'
             ? 'produit_detail&id=' . (int) ($_POST['id'] ?? 0) : 'panier'));
