@@ -16,19 +16,19 @@ $shortcuts = [
         ['M6', 'Formations', 'S’inscrire à une formation.', 'formations'],
         ['M6', 'Mes formations', 'Mes inscriptions, supports et avis.', 'mes_formations'],
         ['M7', 'Mes oliviers', 'Proposer mes arbres au parrainage.'],
-        ['M5', 'Support', 'Déposer une réclamation.'],
+        ['M5', 'Support', 'Déposer une réclamation.', 'mes_reclamations'],
     ],
     'vendeur' => [
         ['M2', 'Mes produits', 'Ajouter et gérer mes produits.', 'mes_produits'],
         ['M2', 'Catalogue', 'Voir tous les produits de la plateforme.', 'catalogue'],
         ['M4', 'Mes locations', 'Gérer le matériel mis en location.'],
         ['M6', 'Mes formations', 'Proposer une formation et voir mes inscrits.', 'formation_proposer'],
-        ['M5', 'Support', 'Répondre aux réclamations.'],
+        ['M5', 'Support', 'Mes réclamations et la FAQ.', 'mes_reclamations'],
     ],
     'parrain' => [
         ['M7', 'Adopter un olivier', 'Choisir un arbre sur la carte.'],
         ['M7', 'Mes parrainages', 'Suivre le journal de mon arbre.'],
-        ['M5', 'Support', 'Déposer une réclamation.'],
+        ['M5', 'Support', 'Déposer une réclamation.', 'mes_reclamations'],
     ],
 ][$user->getRole()] ?? [];
 ob_start();

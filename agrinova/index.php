@@ -50,6 +50,8 @@ require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
 require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
 require_once __DIR__ . '/controllers/InscriptionController.php';
+require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
+require_once __DIR__ . '/controllers/ReponseController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
@@ -61,6 +63,8 @@ $produitController = new ProduitController();
 $commandeController = new CommandeController();
 $formationController = new FormationController();
 $inscriptionController = new InscriptionController();
+$reclamationController = new ReclamationController();
+$reponseController = new ReponseController($reclamationController);
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -1023,6 +1027,167 @@ switch ($action) {
         $error = $inscriptionController->marquerPresence((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $_POST);
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Présence enregistrée.');
         header('Location: index.php?action=' . ($inscription ? 'admin_inscrits&id=' . $inscription->getIdFormation() : 'admin_formations'));
+        exit;
+
+    // =====================================================================
+    // MODULE 5 : RÉCLAMATIONS ET SUPPORT (Reclamation 1 — N Reponse)
+    // =====================================================================
+
+    // ---------- FRONT OFFICE : agriculteur, vendeur, parrain ----------
+    case 'faq':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        require __DIR__ . '/views/faq.php';
+        break;
+
+    case 'mes_reclamations':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        $result = $reclamationController->listForUser(AuthController::currentUserId(), $_GET);
+        require __DIR__ . '/views/mes_reclamations.php';
+        break;
+
+    case 'reclamation_detail':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        // findForUser : un client ne peut ouvrir que SES réclamations
+        $rec = $reclamationController->findForUser((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        if ($rec === null) {
+            AuthController::flash('error', 'Réclamation introuvable.');
+            header('Location: index.php?action=mes_reclamations');
+            exit;
+        }
+        $reponses = $reponseController->listByReclamation($rec->getId());
+        require __DIR__ . '/views/reclamation_detail.php';
+        break;
+
+    case 'reclamation_new':
+    case 'reclamation_edit':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        $editRec = null;
+        if ($action === 'reclamation_edit') {
+            $editRec = $reclamationController->findForUser((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+            if ($editRec === null || !ReclamationController::isEditable($editRec)) {
+                AuthController::flash('error', 'Cette réclamation ne peut plus être modifiée.');
+                header('Location: index.php?action=mes_reclamations');
+                exit;
+            }
+        }
+        $errors = [];
+        $old = $editRec ? [
+            'sujet' => $editRec->getSujet(), 'categorie' => $editRec->getCategorie(), 'description' => $editRec->getDescription(),
+        ] : ['categorie' => (string) ($_GET['categorie'] ?? '')];
+        if ($isPost) {
+            $errors = $editRec
+                ? $reclamationController->update($editRec->getId(), AuthController::currentUserId(), $_POST)
+                : $reclamationController->create(AuthController::currentUserId(), $_POST);
+            if (!$errors) {
+                AuthController::flash('success', $editRec ? 'Réclamation modifiée.' : 'Réclamation envoyée. Nous vous répondrons rapidement.');
+                header('Location: index.php?action=mes_reclamations');
+                exit;
+            }
+            $old = $_POST;
+        }
+        require __DIR__ . '/views/reclamation_form.php';
+        break;
+
+    case 'reclamation_delete':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $reclamationController->delete((int) ($_POST['id'] ?? 0), AuthController::currentUserId(), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Réclamation supprimée.');
+        header('Location: index.php?action=mes_reclamations');
+        exit;
+
+    // ---------- BACK OFFICE : traitement des réclamations ----------
+    case 'admin_reclamations':
+        AuthController::requireRole('admin');
+        $result = $reclamationController->search($_GET);
+        $stats = $reclamationController->stats();
+        require __DIR__ . '/views/admin_reclamations.php';
+        break;
+
+    case 'admin_reclamation_detail':
+    case 'admin_reclamation_reply':
+        AuthController::requireRole('admin');
+        $idRec = (int) ($action === 'admin_reclamation_reply' ? ($_POST['id_reclamation'] ?? 0) : ($_GET['id'] ?? 0));
+        $errors = [];
+        $old = [];
+        if ($action === 'admin_reclamation_reply') {
+            if (!$isPost) {
+                http_response_code(405);
+                exit('Méthode non autorisée.');
+            }
+            $errors = $reponseController->create($idRec, AuthController::currentUserId(), $_POST);
+            // Erreur générale (clôturée, jeton…) : affichée en haut de page, car le formulaire peut être masqué
+            if (!$errors || isset($errors['global'])) {
+                AuthController::flash($errors ? 'error' : 'success', $errors['global'] ?? 'Réponse envoyée.');
+                $retour = $reclamationController->find($idRec) !== null ? 'admin_reclamation_detail&id=' . $idRec : 'admin_reclamations';
+                header('Location: index.php?action=' . $retour);
+                exit;
+            }
+            $old = $_POST;
+        }
+        $rec = $reclamationController->find($idRec);
+        if ($rec === null) {
+            AuthController::flash('error', 'Réclamation introuvable.');
+            header('Location: index.php?action=admin_reclamations');
+            exit;
+        }
+        $reponses = $reponseController->listByReclamation($rec->getId());
+        require __DIR__ . '/views/admin_reclamation_detail.php';
+        break;
+
+    case 'admin_reclamation_status':
+    case 'admin_reclamation_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idRec = (int) ($_POST['id'] ?? 0);
+        if ($action === 'admin_reclamation_delete') {
+            $error = $reclamationController->delete($idRec, AuthController::currentUserId(), $_POST, true);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Réclamation supprimée.');
+            header('Location: index.php?action=admin_reclamations');
+            exit;
+        }
+        $error = $reclamationController->changeStatus($idRec, $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Statut mis à jour.');
+        header('Location: index.php?action=admin_reclamation_detail&id=' . $idRec);
+        exit;
+
+    case 'admin_reponse_edit':
+        AuthController::requireRole('admin');
+        $reponse = $reponseController->find((int) ($_GET['id'] ?? 0));
+        if ($reponse === null) {
+            AuthController::flash('error', 'Réponse introuvable.');
+            header('Location: index.php?action=admin_reclamations');
+            exit;
+        }
+        $errors = [];
+        $old = ['message' => $reponse->getMessage()];
+        if ($isPost) {
+            $errors = $reponseController->update($reponse->getId(), $_POST);
+            if (!$errors) {
+                AuthController::flash('success', 'Réponse modifiée.');
+                header('Location: index.php?action=admin_reclamation_detail&id=' . $reponse->getIdReclamation());
+                exit;
+            }
+            $old = $_POST;
+        }
+        require __DIR__ . '/views/admin_reponse_form.php';
+        break;
+
+    case 'admin_reponse_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $reponseController->delete((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Réponse supprimée.');
+        header('Location: index.php?action=admin_reclamation_detail&id=' . (int) ($_POST['id_reclamation'] ?? 0));
         exit;
 
     default:

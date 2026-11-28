@@ -142,6 +142,7 @@ body.admin { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh;
 .bar-agriculteur { background: var(--mint); }
 .bar-vendeur { background: #F2C94C; }
 .bar-parrain { background: #C98BDB; }
+.bar-cat { background: var(--mint); }            /* Module 5 : réclamations par catégorie */
 .bar-value { font-weight: 700; text-align: right; }
 
 .toolbar { display: flex; justify-content: space-between; gap: 1em; align-items: center; margin-bottom: 1em; flex-wrap: wrap; }
