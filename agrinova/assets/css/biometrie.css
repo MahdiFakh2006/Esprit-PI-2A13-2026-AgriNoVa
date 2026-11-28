@@ -1,0 +1,36 @@
+/* assets/css/biometrie.css — pages « visage + geste secret » */
+.bio-layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.4em; align-items: start; }
+.bio-stage { position: relative; aspect-ratio: 4 / 3; background: var(--ink); border-radius: var(--radius); overflow: hidden; }
+.bio-stage video, .bio-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.bio-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.bio-placeholder[hidden] { display: none; }
+.bio-status { margin: .6em 0 0; padding: .5em .8em; border-radius: 10px; background: var(--bg); font-weight: 600; min-height: 1.5em; }
+.bio-status[data-type="ok"] { background: var(--mint-soft); color: var(--green); }
+.bio-status[data-type="warn"] { background: #FFF1D6; color: #8A5A00; }
+.bio-status[data-type="error"] { background: var(--red-soft); color: var(--red); }
+
+.bio-step { border: 2px solid var(--line); border-radius: var(--radius); padding: .8em 1em; margin-bottom: .8em; opacity: .55; transition: opacity .2s, border-color .2s; }
+.bio-step h3 { margin: 0 0 .3em; font-size: 1rem; display: flex; align-items: center; gap: .5em; }
+.bio-step.is-active { opacity: 1; border-color: var(--ink); }
+.bio-step.is-done { opacity: 1; border-color: var(--green); }
+.bio-check { display: inline-flex; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 2px solid var(--ink); align-items: center; justify-content: center; font-size: .85rem; }
+.bio-step.is-done .bio-check { background: var(--green); border-color: var(--green); color: #fff; font-size: 0; }
+.bio-step.is-done .bio-check::after { content: "✔"; font-size: .85rem; }
+.bio-progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.bio-progress span { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+
+.bio-palette { display: flex; flex-wrap: wrap; gap: .5em; margin: .5em 0; }
+.bio-gesture { display: flex; flex-direction: column; align-items: center; gap: .1em; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); padding: .4em .6em; cursor: pointer; font: inherit; }
+.bio-gesture:hover { background: var(--mint-soft); }
+.bio-emoji { font-size: 1.8rem; line-height: 1; }
+.bio-slots { display: flex; gap: .5em; margin: .5em 0; }
+.bio-slot { width: 2.6em; height: 2.6em; border: 2px dashed var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--muted); }
+.bio-slot.is-filled { border-style: solid; border-color: var(--green); background: var(--mint-soft); color: var(--ink); }
+.bio-live { margin: .4em 0 0; }
+
+.bio-fallback { margin-top: 1em; }
+.bio-fallback summary { cursor: pointer; font-weight: 600; }
+.bio-fallback form { margin-top: .6em; }
+.bio-code .field { max-width: 14em; }
+
+@media (max-width: 800px) { .bio-layout { grid-template-columns: 1fr; } }

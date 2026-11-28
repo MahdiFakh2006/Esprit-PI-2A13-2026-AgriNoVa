@@ -42,9 +42,11 @@ header('Cache-Control: no-store');                                 // pages prot
 require_once __DIR__ . '/config/helpers.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/UserController.php';
+require_once __DIR__ . '/controllers/BiometrieController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
+$biometrieController = new BiometrieController($authController);
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -94,6 +96,11 @@ switch ($action) {
             $errors = $authController->login($_POST);
             if (!$errors) {
                 header('Location: index.php?action=' . AuthController::homeAction());
+                exit;
+            }
+            if (!empty($errors['mfa'])) {
+                // Bon mot de passe + biométrie activée : 2e étape « visage + geste secret »
+                header('Location: index.php?action=face_login');
                 exit;
             }
             if (!empty($errors['unverified'])) {
@@ -180,8 +187,100 @@ switch ($action) {
         $user = $authController->findById($id);
         $old = $errors ? $_POST : [];
         $layout = AuthController::currentRole() === 'admin' ? 'layout_admin.php' : 'layout.php';
+        $bio = $biometrieController->find($id);
         require __DIR__ . '/views/profile.php';
         break;
+
+    // ---------- Connexion biométrique : activation (visage + geste secret) ----------
+    case 'biometrie':
+        AuthController::requireAuth();
+        $id = AuthController::currentUserId();
+        $errors = [];
+        if ($isPost) {
+            $errors = $biometrieController->enroll($id, $_POST);
+            if (!$errors) {
+                AuthController::flash('success', 'Connexion biométrique activée : visage + geste secret.');
+                header('Location: index.php?action=profile');
+                exit;
+            }
+        }
+        $bio = $biometrieController->find($id);
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        $layout = AuthController::currentRole() === 'admin' ? 'layout_admin.php' : 'layout.php';
+        require __DIR__ . '/views/biometrie_setup.php';
+        break;
+
+    case 'biometrie_desactiver':
+        AuthController::requireAuth();
+        if ($isPost) {
+            $error = $biometrieController->disable(AuthController::currentUserId(), $_POST);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Connexion biométrique désactivée.');
+        }
+        header('Location: index.php?action=profile');
+        exit;
+
+    // ---------- Connexion biométrique : 2e étape après le mot de passe ----------
+    case 'face_login':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        if (BiometrieController::pendingUserId() === null) {
+            AuthController::flash('error', 'Session de connexion expirée. Reconnectez-vous.');
+            header('Location: index.php?action=login');
+            exit;
+        }
+        $errors = [];
+        if ($isPost) {
+            $errors = $biometrieController->verify($_POST);
+            if (!$errors) {
+                header('Location: index.php?action=' . AuthController::homeAction());
+                exit;
+            }
+            if (!empty($errors['expired'])) {
+                AuthController::flash('error', $errors['global']);
+                header('Location: index.php?action=login');
+                exit;
+            }
+        }
+        $codeErrors = [];
+        $attemptsLeft = BiometrieController::attemptsLeft();
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        require __DIR__ . '/views/face_login.php';
+        break;
+
+    // ---------- Secours : code par e-mail (envoi ou vérification) ----------
+    case 'face_login_code':
+        if (!$isPost || BiometrieController::pendingUserId() === null) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+        if (($_POST['etape'] ?? '') === 'envoyer') {
+            $error = $biometrieController->sendFallbackCode($_POST);
+            if ($error) {
+                AuthController::flash('error', $error);
+            }
+            header('Location: index.php?action=face_login');
+            exit;
+        }
+        $codeErrors = $biometrieController->verifyFallbackCode($_POST);
+        if (!$codeErrors) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        $errors = [];
+        $attemptsLeft = BiometrieController::attemptsLeft();
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        require __DIR__ . '/views/face_login.php';
+        break;
+
+    case 'face_login_cancel':
+        BiometrieController::cancel();
+        header('Location: index.php?action=login');
+        exit;
 
     // ---------- BACK OFFICE : tableau de bord ----------
     case 'admin':

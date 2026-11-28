@@ -430,15 +430,43 @@ class AuthController
             return ['unverified' => true, 'global' => 'Votre adresse e-mail n’est pas encore vérifiée.'];
         }
 
+        unset($_SESSION['login_attempts'], $_SESSION['login_locked_until']);
+
+        // Connexion biométrique activée : le mot de passe ne suffit pas,
+        // il faut encore le visage + le geste secret (2e étape, voir BiometrieController)
+        if ($this->hasBiometrie($user->getId())) {
+            session_regenerate_id(true);
+            $_SESSION['mfa_user_id'] = $user->getId();
+            $_SESSION['mfa_started'] = time();
+            return ['mfa' => true];
+        }
+
+        $this->completeLogin($user);
+        return [];
+    }
+
+    /** Ouvre la session de l'utilisateur (après le mot de passe, ou après la biométrie). */
+    public function completeLogin(UserModel $user): void
+    {
         // Anti fixation de session : nouvel identifiant après la connexion
         session_regenerate_id(true);
-        unset($_SESSION['login_attempts'], $_SESSION['login_locked_until']);
+        unset($_SESSION['mfa_user_id'], $_SESSION['mfa_started'], $_SESSION['mfa_attempts'], $_SESSION['mfa_code']);
         $_SESSION['user_id']   = $user->getId();
         $_SESSION['role']      = $user->getRole(); // le rôle vient de la base, jamais du formulaire
         $_SESSION['user_name'] = $user->getNomComplet();
         $_SESSION['LAST_ACTIVITY'] = time();
+    }
 
-        return [];
+    /** Vrai si l'utilisateur a activé la connexion « visage + geste secret ». */
+    public function hasBiometrie(int $userId): bool
+    {
+        try {
+            $stmt = $this->db->prepare('SELECT 1 FROM biometrie WHERE id_utilisateur = :id LIMIT 1');
+            $stmt->execute(['id' => $userId]);
+            return (bool) $stmt->fetchColumn();
+        } catch (PDOException $e) {
+            return false; // table pas encore créée : la connexion classique continue de fonctionner
+        }
     }
 
     public function logout(): void
