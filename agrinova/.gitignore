@@ -10,6 +10,9 @@ uploads/*
 !uploads/analyses/
 uploads/analyses/*
 !uploads/analyses/.htaccess
+!uploads/formations/
+uploads/formations/*
+!uploads/formations/.htaccess
 
 # Journaux
 *.log

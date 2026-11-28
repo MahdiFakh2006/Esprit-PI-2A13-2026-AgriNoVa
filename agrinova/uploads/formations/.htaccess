@@ -1,0 +1,3 @@
+# Les supports de cours ne sont jamais servis directement :
+# index.php?action=formation_support vérifie les droits puis envoie le PDF.
+Require all denied

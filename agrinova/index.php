@@ -48,6 +48,8 @@ require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
+require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
+require_once __DIR__ . '/controllers/InscriptionController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
@@ -57,6 +59,8 @@ $biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
 $commandeController = new CommandeController();
+$formationController = new FormationController();
+$inscriptionController = new InscriptionController();
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -812,6 +816,213 @@ switch ($action) {
         $error = $commandeController->changeStatus((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $_POST, null);
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Statut de la commande modifié.');
         header('Location: index.php?action=admin_commandes');
+        exit;
+
+    // =====================================================================
+    // MODULE 6 : FORMATIONS AGRICOLES (Formation 1 — N Inscription)
+    // =====================================================================
+
+    // ---------- FRONT OFFICE : calendrier et fiche (agriculteur, vendeur) ----------
+    case 'formations':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $result = $formationController->calendrier($_GET, AuthController::currentUserId());
+        require __DIR__ . '/views/formations.php';
+        break;
+
+    case 'formation_detail':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $formation = $formationController->find((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        // Une formation non validée n'est visible que par son formateur
+        if ($formation === null || ($formation->getStatut() === 'en_attente' && $formation->getIdFormateur() !== AuthController::currentUserId())) {
+            AuthController::flash('error', 'Formation introuvable.');
+            header('Location: index.php?action=formations');
+            exit;
+        }
+        require __DIR__ . '/views/formation_detail.php';
+        break;
+
+    // ---------- FRONT OFFICE : inscription, annulation, avis (agriculteur) — POST + CSRF ----------
+    case 'formation_inscrire':
+    case 'formation_annuler':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idFormation = (int) ($_POST['id'] ?? 0);
+        $error = $action === 'formation_inscrire'
+            ? $inscriptionController->inscrire($idFormation, AuthController::currentUserId(), $_POST)
+            : $inscriptionController->annuler($idFormation, AuthController::currentUserId(), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error
+            ?? ($action === 'formation_inscrire' ? 'Inscription enregistrée. À bientôt en formation !' : 'Inscription annulée.'));
+        header('Location: index.php?action=' . (($_POST['retour'] ?? '') === 'mes_formations'
+            ? 'mes_formations' : 'formation_detail&id=' . $idFormation));
+        exit;
+
+    case 'mes_formations':
+        AuthController::requireRole('agriculteur');
+        $inscriptions = $inscriptionController->mesInscriptions(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_formations.php';
+        break;
+
+    case 'formation_avis':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $inscriptionController->donnerAvis((int) ($_POST['id'] ?? 0), AuthController::currentUserId(), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Merci pour votre avis !');
+        header('Location: index.php?action=mes_formations');
+        exit;
+
+    // ---------- Support de cours : PDF servi par PHP après contrôle des droits ----------
+    case 'formation_support':
+        AuthController::requireRole('agriculteur', 'vendeur', 'admin');
+        $chemin = $formationController->cheminSupport((int) ($_GET['id'] ?? 0), AuthController::currentUserId(), (string) AuthController::currentRole());
+        if ($chemin === null) {
+            http_response_code(403);
+            require __DIR__ . '/views/error_403.php';
+            exit;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="support-formation.pdf"');
+        header('Content-Length: ' . filesize($chemin));
+        readfile($chemin);
+        exit;
+
+    // ---------- FRONT OFFICE : le vendeur propose et suit ses formations ----------
+    case 'formation_proposer':
+    case 'formation_modifier':
+        AuthController::requireRole('vendeur');
+        $editFormation = null;
+        if ($action === 'formation_modifier') {
+            $editFormation = $formationController->find((int) ($_GET['id'] ?? 0));
+            if ($editFormation === null || $editFormation->getIdFormateur() !== AuthController::currentUserId()
+                || $editFormation->getStatut() !== 'en_attente') {
+                AuthController::flash('error', 'Seules vos formations encore en attente peuvent être modifiées.');
+                header('Location: index.php?action=formation_proposer');
+                exit;
+            }
+        }
+        $errors = [];
+        $old = $editFormation ? [
+            'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
+            'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
+            'places_max' => (string) $editFormation->getPlacesMax(),
+        ] : [];
+        if ($isPost) {
+            $errors = $editFormation
+                ? $formationController->update($editFormation->getId(), $_POST, $_FILES, AuthController::currentUserId())
+                : $formationController->create($_POST, $_FILES, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', $editFormation ? 'Formation modifiée.' : 'Formation proposée : elle sera visible après validation par l’administrateur.');
+                header('Location: index.php?action=formation_proposer');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $mesFormations = $formationController->parFormateur(AuthController::currentUserId());
+        require __DIR__ . '/views/formation_form.php';
+        break;
+
+    case 'formation_retirer':
+        AuthController::requireRole('vendeur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $formationController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Formation retirée.');
+        header('Location: index.php?action=formation_proposer');
+        exit;
+
+    case 'formation_inscrits':
+    case 'admin_inscrits':
+        $isAdmin = $action === 'admin_inscrits';
+        AuthController::requireRole($isAdmin ? 'admin' : 'vendeur');
+        $formation = $formationController->find((int) ($_GET['id'] ?? 0));
+        // Le vendeur ne voit que les inscrits de ses propres formations
+        if ($formation === null || (!$isAdmin && $formation->getIdFormateur() !== AuthController::currentUserId())) {
+            AuthController::flash('error', 'Formation introuvable.');
+            header('Location: index.php?action=' . ($isAdmin ? 'admin_formations' : 'formation_proposer'));
+            exit;
+        }
+        $inscrits = $inscriptionController->inscritsDe($formation->getId());
+        require __DIR__ . '/views/formation_inscrits.php';
+        break;
+
+    // ---------- BACK OFFICE : formations, validation, présences ----------
+    case 'admin_formations':
+        AuthController::requireRole('admin');
+        $result = $formationController->search($_GET);
+        $stats = $formationController->stats();
+        require __DIR__ . '/views/admin_formations.php';
+        break;
+
+    case 'admin_formation_create':
+    case 'admin_formation_edit':
+        AuthController::requireRole('admin');
+        $editFormation = null;
+        if ($action === 'admin_formation_edit') {
+            $editFormation = $formationController->find((int) ($_GET['id'] ?? 0));
+            if ($editFormation === null) {
+                AuthController::flash('error', 'Formation introuvable.');
+                header('Location: index.php?action=admin_formations');
+                exit;
+            }
+        }
+        $errors = [];
+        $old = $editFormation ? [
+            'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
+            'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
+            'places_max' => (string) $editFormation->getPlacesMax(), 'id_formateur' => (string) $editFormation->getIdFormateur(),
+        ] : [];
+        if ($isPost) {
+            $errors = $editFormation
+                ? $formationController->update($editFormation->getId(), $_POST, $_FILES, null)
+                : $formationController->create($_POST, $_FILES, null);
+            if (!$errors) {
+                AuthController::flash('success', $editFormation ? 'Formation modifiée.' : 'Formation ajoutée et validée.');
+                header('Location: index.php?action=admin_formations');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $formateurs = $formationController->formateurs();
+        require __DIR__ . '/views/admin_formation_form.php';
+        break;
+
+    case 'admin_formation_statut':
+    case 'admin_formation_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $id = (int) ($_POST['id'] ?? 0);
+        $statut = (string) ($_POST['statut'] ?? '');
+        $error = $action === 'admin_formation_delete'
+            ? $formationController->delete($id, $_POST, null)
+            : $formationController->changeStatut($id, $statut, $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? match (true) {
+            $action === 'admin_formation_delete' => 'Formation supprimée.',
+            $statut === 'validee' => 'Formation validée : elle apparaît dans le calendrier.',
+            default => 'Formation annulée.',
+        });
+        header('Location: index.php?action=admin_formations');
+        exit;
+
+    case 'admin_inscription_statut':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $inscription = $inscriptionController->find((int) ($_POST['id'] ?? 0));
+        $error = $inscriptionController->marquerPresence((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Présence enregistrée.');
+        header('Location: index.php?action=' . ($inscription ? 'admin_inscrits&id=' . $inscription->getIdFormation() : 'admin_formations'));
         exit;
 
     default:

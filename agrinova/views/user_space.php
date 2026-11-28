@@ -13,7 +13,8 @@ $shortcuts = [
         ['M3', 'Diagnostic IA', 'Envoyer la photo d’une feuille malade.', 'diagnostic'],
         ['M3', 'Mes analyses', 'Retrouver mes diagnostics.', 'mes_analyses'],
         ['M4', 'Location', 'Réserver un équipement pour quelques jours.'],
-        ['M6', 'Formations', 'S’inscrire à une formation.'],
+        ['M6', 'Formations', 'S’inscrire à une formation.', 'formations'],
+        ['M6', 'Mes formations', 'Mes inscriptions, supports et avis.', 'mes_formations'],
         ['M7', 'Mes oliviers', 'Proposer mes arbres au parrainage.'],
         ['M5', 'Support', 'Déposer une réclamation.'],
     ],
@@ -21,7 +22,7 @@ $shortcuts = [
         ['M2', 'Mes produits', 'Ajouter et gérer mes produits.', 'mes_produits'],
         ['M2', 'Catalogue', 'Voir tous les produits de la plateforme.', 'catalogue'],
         ['M4', 'Mes locations', 'Gérer le matériel mis en location.'],
-        ['M6', 'Mes formations', 'Proposer une formation.'],
+        ['M6', 'Mes formations', 'Proposer une formation et voir mes inscrits.', 'formation_proposer'],
         ['M5', 'Support', 'Répondre aux réclamations.'],
     ],
     'parrain' => [
