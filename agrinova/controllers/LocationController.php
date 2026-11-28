@@ -1,476 +1,371 @@
-
 <?php
-
-require_once __DIR__ . '/../config/database.php';
+/**
+ * controllers/EquipementController.php  —  MODULE 4 : Location d'équipements
+ */
+require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/../models/EquipementModel.php';
 
-class LocationController
+class EquipementController
 {
+    public const PER_PAGE = 8;
+
+    /** STATES. */
+    public const ETATS = [
+        'disponible'   => 'Disponible',
+        'maintenance'  => 'En maintenance',
+        'hors_service' => 'Hors service',
+    ];
+
+    /** ALLOWED EQUIPMENTTTTT. */
+    public const TYPES = [
+        'Tracteur', 'Moissonneuse', 'Drone', 'Pulvérisateur', 'Motoculteur',
+        'Charrue', 'Remorque', 'Irrigation', 'Autre',
+    ];
+
+    //==============================================================
+    public const FENETRE_OCCUPATION = 30;
+
+    private const SORTS = [
+        'recent'     => 'e.id_equipement DESC',
+        'nom'        => 'e.nom ASC',
+        'tarif_asc'  => 'e.tarif_jour ASC',
+        'tarif_desc' => 'e.tarif_jour DESC',
+    ];
+
+    private const SELECT = "SELECT e.*, CONCAT(u.prenom, ' ', u.nom) AS vendeur_nom,
+                                   (SELECT COUNT(*) FROM reservation r
+                                     WHERE r.id_equipement = e.id_equipement
+                                       AND r.statut IN ('en_attente', 'acceptee')
+                                       AND r.date_fin >= :today) AS nb_actives
+                            FROM equipement e
+                            JOIN utilisateur u ON u.id_utilisateur = e.id_vendeur";
+
     private PDO $db;
-
-    private const PER_PAGE = 8;
-
-    private const ETATS = [
-        'disponible',
-        'maintenance',
-        'hors_service'
-    ];
-
-    private const STATUTS = [
-        'en_attente',
-        'acceptee',
-        'refusee',
-        'annulee',
-        'terminee'
-    ];
 
     public function __construct()
     {
         $this->db = Database::getConnexion();
     }
+    // ==============================================================
 
-    private static function csrfError(array $post): ?array
+    private static function csrfOk(array $post): bool
     {
-        return AuthController::verifyCsrfToken(
-            $post['csrf_token'] ?? null
-        ) ? null : [
-            'global' => 'Jeton de sécurité invalide.'
-        ];
+        $token = $post['csrf_token'] ?? null;
+        return is_string($token) && AuthController::verifyCsrfToken($token);
     }
 
-    public function search(array $query): array
+    //text
+    private static function str(array $post, string $key): string
     {
-        $q = trim((string) ($query['q'] ?? ''));
-        $type = trim((string) ($query['type'] ?? ''));
-        $etat = (string) ($query['etat'] ?? '');
+        $value = $post[$key] ?? '';
+        return is_string($value) ? trim($value) : '';
+    }
+
+    // ==============================================================
+    //READ
+    // ==============================================================
+
+    public function search(array $query, ?int $vendeurId = null): array
+    {
+        $q = self::str($query, 'q');
+        $type = self::str($query, 'type');
+        $etat = self::str($query, 'etat');
+        $sort = self::str($query, 'sort');
+
+        if ($type !== '' && !in_array($type, self::TYPES, true)) {
+            $type = '';
+        }
+        if (!isset(self::ETATS[$etat])) {
+            $etat = '';
+        }
+        if (!isset(self::SORTS[$sort])) {
+            $sort = 'recent';
+        }
 
         $where = [];
         $params = [];
-
-        if ($q !== '') {
-            $where[] = 'nom LIKE :q';
-            $params['q'] = '%' . $q . '%';
+        if ($vendeurId !== null) {
+            $where[] = 'e.id_vendeur = :vendeur';
+            $params['vendeur'] = $vendeurId;
         }
-
+        if ($q !== '') {
+            $where[] = '(e.nom LIKE :q1 OR e.type LIKE :q2)';
+            $params['q1'] = '%' . $q . '%';
+            $params['q2'] = '%' . $q . '%';
+        }
         if ($type !== '') {
-            $where[] = 'type = :type';
+            $where[] = 'e.type = :type';
             $params['type'] = $type;
         }
-
-        if (in_array($etat, self::ETATS, true)) {
-            $where[] = 'etat = :etat';
+        if ($etat !== '') {
+            $where[] = 'e.etat = :etat';
             $params['etat'] = $etat;
-        } else {
-            $etat = '';
         }
+        $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
-        $whereSql = $where
-            ? ' WHERE ' . implode(' AND ', $where)
-            : '';
-
-        $page = max(1, (int) ($query['page'] ?? 1));
-
-        $count = $this->db->prepare(
-            'SELECT COUNT(*) FROM equipement' . $whereSql
-        );
-
+        $count = $this->db->prepare('SELECT COUNT(*) FROM equipement e' . $whereSql);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
 
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = min($page, $pages);
+        $page = min($pages, max(1, (int) ($query['page'] ?? 1)));
 
         $stmt = $this->db->prepare(
-            'SELECT * FROM equipement'
-            . $whereSql
-            . ' ORDER BY id_equipement DESC'
-            . ' LIMIT ' . self::PER_PAGE
-            . ' OFFSET ' . (($page - 1) * self::PER_PAGE)
+            self::SELECT . $whereSql
+            . ' ORDER BY ' . self::SORTS[$sort]
+            . ' LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE)
         );
+        $stmt->execute($params + ['today' => todayDate()]);
 
-        $stmt->execute($params);
+        $equipements = array_map([EquipementModel::class, 'fromArray'], $stmt->fetchAll());
 
-        $equipements = array_map(
-            [EquipementModel::class, 'fromArray'],
-            $stmt->fetchAll()
-        );
-
-        return compact(
-            'equipements',
-            'total',
-            'page',
-            'pages',
-            'q',
-            'type',
-            'etat'
-        );
+        return compact('equipements', 'total', 'page', 'pages', 'q', 'type', 'etat', 'sort');
     }
 
-   
     public function find(int $id): ?EquipementModel
     {
-        $stmt = $this->db->prepare(
-            'SELECT * FROM equipement
-             WHERE id_equipement = :id'
-        );
-
-        $stmt->execute(['id' => $id]);
-
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE e.id_equipement = :id');
+        $stmt->execute(['id' => $id, 'today' => todayDate()]);
         $row = $stmt->fetch();
-
-        return $row
-            ? EquipementModel::fromArray($row)
-            : null;
+        return $row ? EquipementModel::fromArray($row) : null;
     }
 
-  
-    public function create(array $post): array
+    /**
+     * LOOKFOREDIT
+     */
+    public function findForEdit(int $id, ?int $vendeurId): ?EquipementModel
     {
-        if ($e = self::csrfError($post)) {
-            return $e;
+        $equipement = $this->find($id);
+        if ($equipement === null || ($vendeurId !== null && $equipement->getIdVendeur() !== $vendeurId)) {
+            return null;
         }
+        return $equipement;
+    }
 
-        $nom = trim((string) ($post['nom'] ?? ''));
-        $type = trim((string) ($post['type'] ?? ''));
-        $tarif = (float) ($post['tarif_jour'] ?? 0);
-        $caution = (float) ($post['caution'] ?? 0);
-        $etat = (string) ($post['etat'] ?? 'disponible');
-        $idVendeur = AuthController::currentUserId();
+    /** Vendeurs actiVES */
+    public function getVendeurs(): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT u.id_utilisateur, CONCAT(u.prenom, ' ', u.nom) AS nom
+             FROM utilisateur u JOIN role r ON r.id_role = u.id_role
+             WHERE r.libelle = 'vendeur' AND u.statut = 'actif'
+             ORDER BY u.nom, u.prenom"
+        );
+        $stmt->execute();
+        $list = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $list[(int) $row['id_utilisateur']] = (string) $row['nom'];
+        }
+        return $list;
+    }
+    // ==============================================================
 
+    private function validate(array $post, bool $isAdmin): array
+    {
         $errors = [];
+        $nom = self::str($post, 'nom');
+        $type = self::str($post, 'type');
+        $etat = self::str($post, 'etat');
+        $tarifRaw = str_replace(',', '.', self::str($post, 'tarif_jour'));
+        $cautionRaw = str_replace(',', '.', self::str($post, 'caution'));
+        $idVendeur = (int) self::str($post, 'id_vendeur');
 
-        if ($nom === '' || strlen($nom) > 120) {
-            $errors['nom'] = 'Nom obligatoire (120 caractères maximum).';
+        // Nom : obligatoire, 2 à 120 caractères
+        if (($m = Validator::required($nom, 'Nom')) !== null) {
+            $errors['nom'] = $m;
+        } elseif (textLength($nom) < 2 || textLength($nom) > 120) {
+            $errors['nom'] = 'Le nom doit contenir entre 2 et 120 caractères.';
         }
 
-        if ($type === '' || strlen($type) > 60) {
-            $errors['type'] = 'Type obligatoire (60 caractères maximum).';
+        // Type : obligatoire, dans la liste autorisée
+        if ($type === '') {
+            $errors['type'] = 'Le type d’équipement est obligatoire.';
+        } elseif (($m = Validator::inList($type, self::TYPES, 'Type')) !== null) {
+            $errors['type'] = $m;
         }
 
-        if ($tarif <= 0) {
-            $errors['tarif_jour'] = 'Le tarif doit être supérieur à zéro.';
+        // Tarif journalier : strictement positif, 2 décimales maximum
+        $tarif = 0.0;
+        if ($tarifRaw === '') {
+            $errors['tarif_jour'] = 'Le tarif journalier est obligatoire.';
+        } elseif (!is_numeric($tarifRaw) || !preg_match('/^-?\d{1,5}(\.\d{1,2})?$/', $tarifRaw)) {
+            $errors['tarif_jour'] = 'Le tarif doit être un nombre (5 chiffres et 2 décimales au maximum).';
+        } elseif ((float) $tarifRaw <= 0) {
+            $errors['tarif_jour'] = 'Le tarif journalier doit être strictement supérieur à zéro.';
+        } else {
+            $tarif = (float) $tarifRaw;
         }
 
-        if ($caution < 0) {
+        // Caution : positive ou nulle
+        $caution = 0.0;
+        if ($cautionRaw === '') {
+            $errors['caution'] = 'La caution est obligatoire (saisissez 0 s’il n’y en a pas).';
+        } elseif (!is_numeric($cautionRaw) || !preg_match('/^-?\d{1,6}(\.\d{1,2})?$/', $cautionRaw)) {
+            $errors['caution'] = 'La caution doit être un nombre (6 chiffres et 2 décimales au maximum).';
+        } elseif ((float) $cautionRaw < 0) {
             $errors['caution'] = 'La caution ne peut pas être négative.';
+        } else {
+            $caution = (float) $cautionRaw;
         }
 
-        if (!in_array($etat, self::ETATS, true)) {
-            $errors['etat'] = 'État invalide.';
+        // État : liste blanche
+        if (($m = Validator::inList($etat, array_keys(self::ETATS), 'État')) !== null) {
+            $errors['etat'] = $m;
         }
 
+        // Back Office : le propriétaire doit être un vendeur existant
+        if ($isAdmin && !isset($this->getVendeurs()[$idVendeur])) {
+            $errors['id_vendeur'] = 'Choisissez un vendeur valide.';
+        }
+
+        return [$errors, [
+            'nom' => $nom, 'type' => $type, 'tarif' => $tarif, 'caution' => $caution,
+            'etat' => $etat, 'id_vendeur' => $idVendeur,
+        ]];
+    }
+
+    /** Nombre de réservations non terminées d'un équipement (en attente ou acceptées, à venir ou en cours). */
+    private function countOuvertes(int $idEquipement, bool $seulementAcceptees = false): int
+    {
+        $statuts = $seulementAcceptees ? "('acceptee')" : "('en_attente', 'acceptee')";
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM reservation
+             WHERE id_equipement = :id AND statut IN $statuts AND date_fin >= :today"
+        );
+        $stmt->execute(['id' => $idEquipement, 'today' => todayDate()]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    // ==============================================================
+    // CREATE
+    // ==============================================================
+
+    public function create(array $post, ?int $vendeurId): array
+    {
+        if (!self::csrfOk($post)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        [$errors, $d] = $this->validate($post, $vendeurId === null);
         if ($errors) {
             return $errors;
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO equipement
-            (nom, type, tarif_jour, caution, etat, id_vendeur)
-            VALUES
-            (:nom, :type, :tarif, :caution, :etat, :vendeur)'
+            'INSERT INTO equipement (nom, type, tarif_jour, caution, etat, id_vendeur)
+             VALUES (:nom, :type, :tarif, :caution, :etat, :vendeur)'
         );
-
         $stmt->execute([
-            'nom' => $nom,
-            'type' => $type,
-            'tarif' => $tarif,
-            'caution' => $caution,
-            'etat' => $etat,
-            'vendeur' => $idVendeur
+            'nom' => $d['nom'], 'type' => $d['type'], 'tarif' => $d['tarif'],
+            'caution' => $d['caution'], 'etat' => $d['etat'],
+            'vendeur' => $vendeurId ?? $d['id_vendeur'],
         ]);
-
         return [];
     }
 
-    
-    public function update(int $id, array $post): array
+    // ==============================================================
+    // MODIF
+    // ==============================================================
+
+    public function update(int $id, array $post, ?int $vendeurId): array
     {
-        if ($e = self::csrfError($post)) {
-            return $e;
+        if (!self::csrfOk($post)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
         }
-
-        $equipement = $this->find($id);
-
+        // ONLYMODIFYUREQUIPMENT
+        $equipement = $this->findForEdit($id, $vendeurId);
         if ($equipement === null) {
             return ['global' => 'Équipement introuvable.'];
         }
 
-        $nom = trim((string) ($post['nom'] ?? ''));
-        $type = trim((string) ($post['type'] ?? ''));
-        $tarif = (float) ($post['tarif_jour'] ?? 0);
-        $caution = (float) ($post['caution'] ?? 0);
-        $etat = (string) ($post['etat'] ?? '');
+        [$errors, $d] = $this->validate($post, $vendeurId === null);
 
-        $errors = [];
-
-        if ($nom === '' || strlen($nom) > 120) {
-            $errors['nom'] = 'Nom invalide.';
+        // NOCANCELONCONFIRM
+        if (!isset($errors['etat']) && $d['etat'] !== 'disponible' && $this->countOuvertes($id, true) > 0) {
+            $errors['etat'] = 'Des réservations acceptées sont à venir : annulez-les avant de passer l’équipement en maintenance ou hors service.';
         }
-
-        if ($type === '' || strlen($type) > 60) {
-            $errors['type'] = 'Type invalide.';
-        }
-
-        if ($tarif <= 0) {
-            $errors['tarif_jour'] = 'Tarif invalide.';
-        }
-
-        if ($caution < 0) {
-            $errors['caution'] = 'Caution invalide.';
-        }
-
-        if (!in_array($etat, self::ETATS, true)) {
-            $errors['etat'] = 'État invalide.';
-        }
-
         if ($errors) {
             return $errors;
         }
 
         $stmt = $this->db->prepare(
             'UPDATE equipement
-             SET nom = :nom,
-                 type = :type,
-                 tarif_jour = :tarif,
-                 caution = :caution,
-                 etat = :etat
+             SET nom = :nom, type = :type, tarif_jour = :tarif, caution = :caution, etat = :etat, id_vendeur = :vendeur
              WHERE id_equipement = :id'
         );
-
         $stmt->execute([
-            'nom' => $nom,
-            'type' => $type,
-            'tarif' => $tarif,
-            'caution' => $caution,
-            'etat' => $etat,
-            'id' => $id
+            'nom' => $d['nom'], 'type' => $d['type'], 'tarif' => $d['tarif'], 'caution' => $d['caution'],
+            'etat' => $d['etat'], 'vendeur' => $vendeurId ?? $d['id_vendeur'], 'id' => $id,
         ]);
-
         return [];
     }
 
-  
-    public function delete(int $id, array $post): ?string
-    {
-        if (self::csrfError($post)) {
-            return 'Jeton de sécurité invalide.';
-        }
+    // ==============================================================
+    // FASSA5
+    // ==============================================================
 
-        if ($this->find($id) === null) {
+    public function delete(int $id, array $post, ?int $vendeurId): ?string
+    {
+        if (!self::csrfOk($post)) {
+            return 'Jeton de sécurité invalide. Rechargez la page et réessayez.';
+        }
+        if ($this->findForEdit($id, $vendeurId) === null) {
             return 'Équipement introuvable.';
         }
-
-        try {
-            $stmt = $this->db->prepare(
-                'DELETE FROM equipement
-                 WHERE id_equipement = :id'
-            );
-
-            $stmt->execute(['id' => $id]);
-
-        } catch (PDOException $e) {
-            if ($e->getCode() === '23000') {
-                return 'Impossible de supprimer cet équipement.';
-            }
-
-            throw $e;
+        // Règle avancée : impossible de supprimer un équipement qui a des réservations en cours ou à venir
+        $ouvertes = $this->countOuvertes($id);
+        if ($ouvertes > 0) {
+            return "Suppression impossible : $ouvertes réservation(s) en attente ou à venir. Traitez-les d’abord.";
         }
-
-        return null;
-    }
-
-    public function createReservation(array $post): array
-    {
-        if ($e = self::csrfError($post)) {
-            return $e;
-        }
-
-        $idEquipement = (int) ($post['id_equipement'] ?? 0);
-        $dateDebut = (string) ($post['date_debut'] ?? '');
-        $dateFin = (string) ($post['date_fin'] ?? '');
-
-        $errors = [];
-
-        $equipement = $this->find($idEquipement);
-
-        if ($equipement === null) {
-            return ['global' => 'Équipement introuvable.'];
-        }
-
-        if (!$equipement->isDisponible()) {
-            return ['global' => 'Cet équipement n’est pas disponible.'];
-        }
-
-        if ($equipement->getIdVendeur() === AuthController::currentUserId()) {
-            return ['global' => 'Vous ne pouvez pas réserver votre propre équipement.'];
-        }
-
-        $debut = \DateTime::createFromFormat('!Y-m-d', $dateDebut);
-        $fin = \DateTime::createFromFormat('!Y-m-d', $dateFin);
-
-        if (
-            !$debut || $debut->format('Y-m-d') !== $dateDebut ||
-            !$fin || $fin->format('Y-m-d') !== $dateFin
-        ) {
-            return ['global' => 'Dates invalides.'];
-        }
-
-        $today = new \DateTime('today');
-
-        if ($debut < $today) {
-            $errors['date_debut'] = 'La date de début doit être future ou actuelle.';
-        }
-
-        if ($fin < $debut) {
-            $errors['date_fin'] = 'La date de fin doit être après la date de début.';
-        }
-
-        if ($errors) {
-            return $errors;
-        }
-
-        $check = $this->db->prepare(
-            "SELECT COUNT(*) FROM reservation
-             WHERE id_equipement = :id
-             AND statut IN ('en_attente', 'acceptee')
-             AND date_debut <= :fin
-             AND date_fin >= :debut"
-        );
-
-        $check->execute([
-            'id' => $idEquipement,
-            'debut' => $dateDebut,
-            'fin' => $dateFin
-        ]);
-
-        if ((int) $check->fetchColumn() > 0) {
-            return ['global' => 'Cet équipement est déjà réservé pendant cette période.'];
-        }
-
-        // Calcul du montant : nombre de jours × tarif journalier
-        $jours = (int) $debut->diff($fin)->days + 1;
-        $montant = $jours * $equipement->getTarifJour();
-
-        $stmt = $this->db->prepare(
-            'INSERT INTO reservation
-            (id_equipement, id_agriculteur, date_debut,
-             date_fin, montant, statut)
-            VALUES
-            (:equipement, :agriculteur, :debut, :fin,
-             :montant, :statut)'
-        );
-
-        $stmt->execute([
-            'equipement' => $idEquipement,
-            'agriculteur' => AuthController::currentUserId(),
-            'debut' => $dateDebut,
-            'fin' => $dateFin,
-            'montant' => $montant,
-            'statut' => 'en_attente'
-        ]);
-
-        return [];
-    }
-
-
-    public function getReservations(int $userId): array
-    {
-        $stmt = $this->db->prepare(
-            'SELECT r.*, e.nom AS nom_equipement,
-                    e.type AS type_equipement,
-                    u.nom AS nom_agriculteur
-             FROM reservation r
-             JOIN equipement e
-                 ON r.id_equipement = e.id_equipement
-             JOIN utilisateur u
-                 ON r.id_agriculteur = u.id_utilisateur
-             WHERE r.id_agriculteur = :id
-             ORDER BY r.id_reservation DESC'
-        );
-
-        $stmt->execute(['id' => $userId]);
-
-        return $stmt->fetchAll();
-    }
-
-
-    public function getSellerReservations(int $vendeurId): array
-    {
-        $stmt = $this->db->prepare(
-            'SELECT r.*, e.nom AS nom_equipement,
-                    u.nom AS nom_agriculteur
-             FROM reservation r
-             JOIN equipement e
-                 ON r.id_equipement = e.id_equipement
-             JOIN utilisateur u
-                 ON r.id_agriculteur = u.id_utilisateur
-             WHERE e.id_vendeur = :vendeur
-             ORDER BY r.id_reservation DESC'
-        );
-
-        $stmt->execute(['vendeur' => $vendeurId]);
-
-        return $stmt->fetchAll();
-    }
-
-    public function updateReservationStatus(
-        int $id,
-        string $statut,
-        array $post
-    ): ?string {
-
-        if (self::csrfError($post)) {
-            return 'Jeton de sécurité invalide.';
-        }
-
-        if (!in_array($statut, self::STATUTS, true)) {
-            return 'Statut invalide.';
-        }
-
-        $stmt = $this->db->prepare(
-            'SELECT r.id_reservation, r.statut,
-                    e.id_vendeur
-             FROM reservation r
-             JOIN equipement e
-                 ON r.id_equipement = e.id_equipement
-             WHERE r.id_reservation = :id'
-        );
-
+        $stmt = $this->db->prepare('DELETE FROM equipement WHERE id_equipement = :id');
         $stmt->execute(['id' => $id]);
-
-        $reservation = $stmt->fetch();
-
-        if (!$reservation) {
-            return 'Réservation introuvable.';
-        }
-
-       
-        if (
-            (int) $reservation['id_vendeur']
-            !== AuthController::currentUserId()
-        ) {
-            return 'Vous ne pouvez pas modifier cette réservation.';
-        }
-
-        if ($reservation['statut'] !== 'en_attente') {
-            return 'Cette réservation a déjà été traitée.';
-        }
-
-        if (!in_array($statut, ['acceptee', 'refusee'], true)) {
-            return 'Action non autorisée.';
-        }
-
-        $update = $this->db->prepare(
-            'UPDATE reservation
-             SET statut = :statut
-             WHERE id_reservation = :id'
-        );
-
-        $update->execute([
-            'statut' => $statut,
-            'id' => $id
-        ]);
-
         return null;
+    }
+
+    // ==============================================================
+    // STAT
+    // ==============================================================
+
+    public function stats(): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(etat = 'disponible'), 0)   AS disponibles,
+                    COALESCE(SUM(etat = 'maintenance'), 0)  AS maintenance,
+                    COALESCE(SUM(etat = 'hors_service'), 0) AS hors_service
+             FROM equipement"
+        );
+        $stmt->execute();
+        $parc = array_map('intval', $stmt->fetch());
+
+        $fin = todayDate();
+        $debut = (new DateTimeImmutable($fin))->modify('-' . (self::FENETRE_OCCUPATION - 1) . ' days')->format('Y-m-d');
+
+        $stmt = $this->db->prepare(
+            "SELECT e.id_equipement, e.nom,
+                    COALESCE(SUM(GREATEST(0, DATEDIFF(LEAST(r.date_fin, CAST(:fin AS DATE)),
+                                                      GREATEST(r.date_debut, CAST(:debut AS DATE))) + 1)), 0) AS jours,
+                    COALESCE(SUM(r.montant), 0) AS ca
+             FROM equipement e
+             LEFT JOIN reservation r ON r.id_equipement = e.id_equipement AND r.statut IN ('acceptee', 'terminee')
+             GROUP BY e.id_equipement, e.nom
+             ORDER BY jours DESC, e.nom ASC"
+        );
+        $stmt->execute(['fin' => $fin, 'debut' => $debut]);
+
+        $occupation = [];
+        $caTotal = 0.0;
+        foreach ($stmt->fetchAll() as $row) {
+            $jours = min(self::FENETRE_OCCUPATION, (int) $row['jours']);
+            $occupation[] = [
+                'id' => (int) $row['id_equipement'],
+                'nom' => (string) $row['nom'],
+                'jours' => $jours,
+                'taux' => (int) round($jours / self::FENETRE_OCCUPATION * 100),
+                'ca' => (float) $row['ca'],
+            ];
+            $caTotal += (float) $row['ca'];
+        }
+
+        return ['parc' => $parc, 'occupation' => $occupation, 'caTotal' => $caTotal, 'fenetre' => self::FENETRE_OCCUPATION];
     }
 }
