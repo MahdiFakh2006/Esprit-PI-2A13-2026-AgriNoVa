@@ -1,0 +1,42 @@
+/* Module 6 · Formations agricoles */
+.f-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.f-card { display: flex; flex-direction: column; gap: .4em; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1.1em; }
+.f-card h3 { margin: 0; font-size: 1.05rem; }
+.f-card .f-meta { color: var(--muted); font-size: .9rem; margin: 0; }
+.f-card .f-actions { margin-top: auto; display: flex; gap: .4em; flex-wrap: wrap; align-items: center; }
+.f-date { display: inline-flex; flex-direction: column; align-items: center; min-width: 3.4em; padding: .3em .5em; border: 2px solid var(--ink); border-radius: 10px; background: #fff; line-height: 1.1; }
+.f-date b { font-size: 1.3rem; }
+.f-date small { text-transform: uppercase; font-size: .7rem; font-weight: 700; }
+.f-head { display: flex; gap: .7em; align-items: center; }
+
+.f-theme { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; background: var(--mint-soft, #DDF5EC); border: 1.5px solid var(--ink); }
+.f-places { font-weight: 700; }
+.f-places-low { color: var(--red); }
+.f-gauge { height: 8px; background: #ECE8E1; border-radius: 999px; overflow: hidden; }
+.f-gauge span { display: block; height: 100%; background: var(--mint); }
+
+.f-status { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; }
+.f-status-en_attente, .f-status-inscrit { background: #FFE7A8; }
+.f-status-validee, .f-status-present { background: #CDEFD9; }
+.f-status-annulee, .f-status-annule, .f-status-absent { background: #F6D5D5; }
+
+.f-ok { color: var(--green); font-weight: 700; }
+.f-stars { color: #D9A400; letter-spacing: 1px; white-space: nowrap; }
+.f-avis { display: inline-flex; gap: .3em; align-items: center; }
+.f-avis select { width: auto; padding: .2em .4em; }
+.f-detail dl { display: grid; grid-template-columns: 180px 1fr; gap: .5em 1em; margin: 0 0 1em; }
+.f-detail dt { color: var(--muted); font-weight: 600; }
+.f-detail dd { margin: 0; }
+.f-hint { font-size: .85rem; color: var(--muted); margin: .2em 0 0; }
+@media (max-width: 700px) { .f-detail dl { grid-template-columns: 1fr; } }
+
+/* Champs date et nombre : même apparence que les autres champs du site */
+.f-form input[type=datetime-local], .f-form input[type=number] {
+    width: 100%; padding: .65em .9em; border: 2px solid var(--line); border-radius: 10px;
+    background: #fff; font: inherit; color: var(--ink);
+}
+
+/* Tableaux du module : étiquettes sur une ligne, boutons d'action qui passent à la ligne */
+.f-table .f-status, .f-table .f-stars, .f-table td:nth-child(2) { white-space: nowrap; }
+.f-table .actions { white-space: normal; min-width: 150px; }
+.f-table .actions > * { display: inline-block; margin: .15em 0 .15em .2em; }

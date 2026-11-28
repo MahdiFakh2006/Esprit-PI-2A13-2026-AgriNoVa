@@ -3,7 +3,7 @@
 > Projet **AgriNoVa** – Projet Technologies Web 2A – **Esprit School of Engineering** (2026–2027)
 
 **Responsable :** [Mahdi FakhFakh](https://github.com/MahdiFakh2006)
-**Branche Git :** `module6-formations`
+**Branche Git :** `Mahdi_Fakhfakh`
 
 ## Table des matières
 - [Objectif](#objectif)
@@ -139,7 +139,11 @@ GROUP BY f.id_formation;
 | `admin_formations` | GET | admin | Liste et statistiques |
 | `admin_formation_create` / `admin_formation_edit&id=` | GET / POST | admin | Ajout / modification |
 | `admin_formation_delete` / `admin_formation_statut` | POST | admin | Suppression / validation |
-| `admin_inscrits&id=` | GET / POST | admin | Inscrits et présences |
+| `formation_modifier&id=` / `formation_retirer` | GET / POST | vendeur | Modifier ou retirer sa formation (tant qu’elle est en attente) |
+| `formation_inscrits&id=` | GET | vendeur | Inscrits de ses formations (e-mails masqués) |
+| `formation_support&id=` | GET | admin, formateur, inscrits | Téléchargement du PDF après contrôle des droits |
+| `admin_inscrits&id=` | GET | admin | Inscrits d’une formation |
+| `admin_inscription_statut` | POST | admin | Marquer présent / absent (le jour de la formation ou après) |
 
 ## Contrôles de saisie
 
@@ -157,7 +161,12 @@ Chaque champ est vérifié **en JavaScript** (`data-rules`, fichier `assets/js/v
 **Règles métier vérifiées côté serveur**
 - Inscription refusée si la formation est complète, passée, annulée ou non validée.
 - Double inscription impossible (contrainte `UNIQUE` + vérification dans le contrôleur).
-- Un vendeur ne voit et ne modifie que ses propres formations.
+- Un vendeur ne voit et ne modifie que ses propres formations, et seulement tant qu’elles sont en attente.
+- Une formation avec des inscrits ne se supprime pas : l’administrateur l’annule.
+- Le nombre de places ne peut pas descendre sous le nombre d’inscrits.
+- Une formation passée ne peut pas être validée ; les présences se marquent le jour même ou après.
+- Inscription dans une transaction avec verrou (`FOR UPDATE`) : deux agriculteurs ne peuvent pas prendre la dernière place en même temps.
+- Après une désinscription, l’agriculteur peut se réinscrire (la ligne existante est réactivée, contrainte `UNIQUE` respectée).
 
 ## Sécurité et rôles
 
@@ -165,6 +174,15 @@ Chaque champ est vérifié **en JavaScript** (`data-rules`, fichier `assets/js/v
 - Jeton CSRF (`csrf_token`) dans tous les formulaires POST, vérifié avec `AuthController::verifyCsrfToken()`.
 - Requêtes préparées PDO uniquement ; affichage avec `e()` (`htmlspecialchars`).
 - L’identifiant de l’agriculteur vient de la session (`AuthController::currentUserId()`), jamais du formulaire.
+- Support de cours : PDF vérifié par son contenu (`finfo` + signature `%PDF-`), 5 Mo maximum, nom aléatoire,
+  dossier `uploads/formations/` fermé (`Require all denied`) : le fichier n’est servi que par `formation_support`
+  après contrôle des droits (admin, formateur, agriculteur inscrit).
+
+## Installation
+
+1. phpMyAdmin → base `agrinova` → onglet **SQL** → coller le contenu de `database/m6_formations.sql` → **Exécuter**
+   (ajoute la colonne `statut` et des formations de démonstration ; le script peut être relancé sans risque).
+2. Comptes de test : `karim@agrinova.tn` (agriculteur), `amel@agrinova.tn` (vendeur), `admin@agrinova.tn`.
 
 ## Fichiers du module
 
@@ -179,7 +197,11 @@ views/mes_formations.php
 views/formation_form.php             # proposition par le vendeur
 views/admin_formations.php           # Back Office : liste + statistiques
 views/admin_formation_form.php
-views/admin_inscrits.php
+views/formation_inscrits.php         # inscrits : vendeur (lecture) et admin (présences)
+views/_formation_fields.php          # champs communs des formulaires
+assets/css/formations.css
+database/m6_formations.sql           # statut de validation + données de démonstration
+uploads/formations/.htaccess         # dossier des PDF fermé au navigateur
 ```
 
 ## Scénarios de test
