@@ -42,12 +42,18 @@ header('Cache-Control: no-store');                                 // pages prot
 require_once __DIR__ . '/config/helpers.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/UserController.php';
+require_once __DIR__ . '/controllers/MaladieController.php';
+require_once __DIR__ . '/controllers/AnalyseController.php';
+require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
+$maladieController = new MaladieController();
+$analyseController = new AnalyseController($maladieController);
+$biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
 $commandeController = new CommandeController();
@@ -79,8 +85,8 @@ switch ($action) {
         if ($isPost) {
             $errors = $authController->register($_POST);
             if (!$errors) {
-                AuthController::flash('success', 'Compte créé avec succès. Vous pouvez maintenant vous connecter.');
-                header('Location: index.php?action=login');
+                // Compte créé mais pas encore actif : direction la saisie du code reçu par e-mail
+                header('Location: index.php?action=verify');
                 exit;
             }
             $old = $_POST;
@@ -102,10 +108,54 @@ switch ($action) {
                 header('Location: index.php?action=' . AuthController::homeAction());
                 exit;
             }
+            if (!empty($errors['mfa'])) {
+                // Bon mot de passe + biométrie activée : 2e étape « visage + geste secret »
+                header('Location: index.php?action=face_login');
+                exit;
+            }
+            if (!empty($errors['unverified'])) {
+                AuthController::flash('error', 'Votre adresse e-mail n’est pas encore vérifiée. Saisissez le code reçu.');
+                header('Location: index.php?action=verify');
+                exit;
+            }
             $oldEmail = (string) ($_POST['email'] ?? '');
         }
         require __DIR__ . '/views/login.php';
         break;
+
+    // ---------- Vérification de l'adresse e-mail (code à 6 chiffres) ----------
+    case 'verify':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        $pendingEmail = AuthController::pendingVerificationEmail();
+        if ($pendingEmail === null) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+        $errors = [];
+        if ($isPost) {
+            $errors = $authController->verifyEmail($_POST);
+            if (!$errors) {
+                AuthController::flash('success', 'Adresse e-mail vérifiée : votre compte est activé. Vous pouvez vous connecter.');
+                header('Location: index.php?action=login');
+                exit;
+            }
+        }
+        require __DIR__ . '/views/verify_email.php';
+        break;
+
+    // ---------- Nouveau code de vérification (POST + CSRF) ----------
+    case 'verify_resend':
+        if ($isPost) {
+            $error = $authController->resendVerificationCode($_POST);
+            if ($error) {
+                AuthController::flash('error', $error);
+            }
+        }
+        header('Location: index.php?action=verify');
+        exit;
 
     // ---------- Déconnexion (POST + CSRF : un simple lien ne peut pas déconnecter) ----------
     case 'logout':
@@ -147,8 +197,100 @@ switch ($action) {
         $user = $authController->findById($id);
         $old = $errors ? $_POST : [];
         $layout = AuthController::currentRole() === 'admin' ? 'layout_admin.php' : 'layout.php';
+        $bio = $biometrieController->find($id);
         require __DIR__ . '/views/profile.php';
         break;
+
+    // ---------- Connexion biométrique : activation (visage + geste secret) ----------
+    case 'biometrie':
+        AuthController::requireAuth();
+        $id = AuthController::currentUserId();
+        $errors = [];
+        if ($isPost) {
+            $errors = $biometrieController->enroll($id, $_POST);
+            if (!$errors) {
+                AuthController::flash('success', 'Connexion biométrique activée : visage + geste secret.');
+                header('Location: index.php?action=profile');
+                exit;
+            }
+        }
+        $bio = $biometrieController->find($id);
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        $layout = AuthController::currentRole() === 'admin' ? 'layout_admin.php' : 'layout.php';
+        require __DIR__ . '/views/biometrie_setup.php';
+        break;
+
+    case 'biometrie_desactiver':
+        AuthController::requireAuth();
+        if ($isPost) {
+            $error = $biometrieController->disable(AuthController::currentUserId(), $_POST);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Connexion biométrique désactivée.');
+        }
+        header('Location: index.php?action=profile');
+        exit;
+
+    // ---------- Connexion biométrique : 2e étape après le mot de passe ----------
+    case 'face_login':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        if (BiometrieController::pendingUserId() === null) {
+            AuthController::flash('error', 'Session de connexion expirée. Reconnectez-vous.');
+            header('Location: index.php?action=login');
+            exit;
+        }
+        $errors = [];
+        if ($isPost) {
+            $errors = $biometrieController->verify($_POST);
+            if (!$errors) {
+                header('Location: index.php?action=' . AuthController::homeAction());
+                exit;
+            }
+            if (!empty($errors['expired'])) {
+                AuthController::flash('error', $errors['global']);
+                header('Location: index.php?action=login');
+                exit;
+            }
+        }
+        $codeErrors = [];
+        $attemptsLeft = BiometrieController::attemptsLeft();
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        require __DIR__ . '/views/face_login.php';
+        break;
+
+    // ---------- Secours : code par e-mail (envoi ou vérification) ----------
+    case 'face_login_code':
+        if (!$isPost || BiometrieController::pendingUserId() === null) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+        if (($_POST['etape'] ?? '') === 'envoyer') {
+            $error = $biometrieController->sendFallbackCode($_POST);
+            if ($error) {
+                AuthController::flash('error', $error);
+            }
+            header('Location: index.php?action=face_login');
+            exit;
+        }
+        $codeErrors = $biometrieController->verifyFallbackCode($_POST);
+        if (!$codeErrors) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        $errors = [];
+        $attemptsLeft = BiometrieController::attemptsLeft();
+        $gestes = BiometrieController::GESTES;
+        $nbGestes = BiometrieController::NB_GESTES;
+        require __DIR__ . '/views/face_login.php';
+        break;
+
+    case 'face_login_cancel':
+        BiometrieController::cancel();
+        header('Location: index.php?action=login');
+        exit;
 
     // ---------- BACK OFFICE : tableau de bord ----------
     case 'admin':
@@ -225,6 +367,126 @@ switch ($action) {
             : $userController->toggleStatus($id, $_POST);
         AuthController::flash($error ? 'error' : 'success', $error ?? ($action === 'admin_user_delete' ? 'Utilisateur supprimé.' : 'Statut du compte modifié.'));
         header('Location: index.php?action=admin_users');
+        exit;
+
+    // ==============================================================
+    // MODULE 3 — DIAGNOSTIC IA (Maladie 1 — N Analyse)
+    // ==============================================================
+
+    // ---------- FRONT OFFICE : envoyer la photo d'une feuille ----------
+    case 'diagnostic':
+        AuthController::requireRole('agriculteur');
+        $errors = [];
+        $old = [];
+        if ($isPost) {
+            [$errors, $newId] = $analyseController->create(AuthController::currentUserId(), $_POST, $_FILES);
+            if (!$errors) {
+                header('Location: index.php?action=analyse_resultat&id=' . $newId);
+                exit;
+            }
+            $old = $_POST;
+        }
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/diagnostic.php';
+        break;
+
+    case 'analyse_resultat':
+        AuthController::requireRole('agriculteur');
+        $analyse = $analyseController->findForOwner((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        if ($analyse === null) {
+            AuthController::flash('error', 'Analyse introuvable.');
+            header('Location: index.php?action=mes_analyses');
+            exit;
+        }
+        $maladie = $analyse->getIdMaladie() ? $maladieController->find($analyse->getIdMaladie()) : null;
+        require __DIR__ . '/views/resultat_analyse.php';
+        break;
+
+    case 'mes_analyses':
+        AuthController::requireRole('agriculteur');
+        $analyses = $analyseController->mesAnalyses(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_analyses.php';
+        break;
+
+    case 'analyse_supprimer':
+        AuthController::requireRole('agriculteur');
+        if ($isPost) {
+            $error = $analyseController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Analyse supprimée.');
+        }
+        header('Location: index.php?action=mes_analyses');
+        exit;
+
+    // ---------- BACK OFFICE : maladies (CRUD) ----------
+    case 'admin_maladies':
+        AuthController::requireRole('admin');
+        $result = $maladieController->search($_GET);
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/admin_maladies.php';
+        break;
+
+    case 'admin_maladie_create':
+    case 'admin_maladie_edit':
+        AuthController::requireRole('admin');
+        $editMaladie = null;
+        if ($action === 'admin_maladie_edit') {
+            $editMaladie = $maladieController->find((int) ($_GET['id'] ?? 0));
+            if ($editMaladie === null) {
+                AuthController::flash('error', 'Maladie introuvable.');
+                header('Location: index.php?action=admin_maladies');
+                exit;
+            }
+        }
+        $errors = [];
+        $old = $editMaladie ? [
+            'nom' => $editMaladie->getNom(), 'culture' => $editMaladie->getCulture(),
+            'symptomes' => $editMaladie->getSymptomes(), 'traitement' => $editMaladie->getTraitement(),
+            'couleur_symptome' => (string) $editMaladie->getCouleurSymptome(), 'gravite' => $editMaladie->getGravite(),
+        ] : ['gravite' => 'moyenne'];
+        if ($isPost) {
+            $errors = $editMaladie
+                ? $maladieController->update($editMaladie->getId(), $_POST)
+                : $maladieController->create($_POST);
+            if (!$errors) {
+                AuthController::flash('success', $editMaladie ? 'Maladie modifiée.' : 'Maladie ajoutée.');
+                header('Location: index.php?action=admin_maladies');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/admin_maladie_form.php';
+        break;
+
+    case 'admin_maladie_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $maladieController->delete((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Maladie supprimée.');
+        header('Location: index.php?action=admin_maladies');
+        exit;
+
+    // ---------- BACK OFFICE : analyses et statistiques ----------
+    case 'admin_analyses':
+        AuthController::requireRole('admin');
+        $result = $analyseController->search($_GET);
+        $stats = $analyseController->stats();
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/admin_analyses.php';
+        break;
+
+    case 'admin_analyse_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $analyseController->delete((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Analyse supprimée.');
+        header('Location: index.php?action=admin_analyses');
         exit;
 
     // =====================================================================
