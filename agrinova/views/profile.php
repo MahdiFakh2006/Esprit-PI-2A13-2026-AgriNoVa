@@ -71,6 +71,31 @@ ob_start();
         </form>
     </section>
 </div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>Connexion biométrique : visage + geste secret</h2>
+        <?php if ($bio): ?><span class="status status-actif">Activée</span><?php endif; ?>
+    </div>
+    <?php if ($bio): ?>
+        <p class="muted">
+            Activée le <?= e(date('d/m/Y', strtotime($bio->getDateActivation()) ?: time())) ?>.
+            Après votre mot de passe, AgriNoVa reconnaît votre visage, vous demande de sourire,
+            puis attend vos 3 gestes secrets.
+        </p>
+        <a class="btn btn-ghost" href="index.php?action=biometrie">Modifier visage ou gestes</a>
+        <form method="post" action="index.php?action=biometrie_desactiver" class="inline">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+            <button type="submit" class="btn btn-small btn-danger">Désactiver</button>
+        </form>
+    <?php else: ?>
+        <p class="muted">
+            Protégez votre compte avec une 2e étape : votre visage (avec un sourire, pour prouver que ce n’est pas une photo)
+            et une séquence secrète de 3 gestes de la main devant la webcam. Aucune photo n’est enregistrée.
+        </p>
+        <a class="btn btn-primary" href="index.php?action=biometrie">Activer la connexion biométrique</a>
+    <?php endif; ?>
+</section>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/' . $layout;
