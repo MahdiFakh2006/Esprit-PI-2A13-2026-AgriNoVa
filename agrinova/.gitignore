@@ -16,3 +16,4 @@ uploads/formations/*
 
 # Journaux
 *.log
+config/mail.php
