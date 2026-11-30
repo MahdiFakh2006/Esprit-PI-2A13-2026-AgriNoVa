@@ -1,0 +1,67 @@
+/* Module 4 · Location d'équipements (préfixe l- / m4-) */
+
+/* Onglets du module */
+.m4-tabs { display: flex; gap: .5em; flex-wrap: wrap; margin-bottom: 1.2em; }
+.m4-tabs a { padding: .35em 1em; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; }
+.m4-tabs a.active { background: var(--mint); }
+
+/* Indicateurs */
+.l-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.l-kpis .kpi strong { font-size: 1.7rem; }
+.l-kpis .kpi-wait { background: #FFF3CC; }
+
+/* Catalogue : cartes */
+.l-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.l-card { display: flex; flex-direction: column; gap: .35em; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1.1em; }
+.l-card h3 { margin: 0; font-size: 1.05rem; }
+.l-card .l-meta { margin: 0; color: var(--muted); font-size: .9rem; }
+.l-card .l-foot { margin-top: auto; display: flex; gap: .5em; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: .5em; }
+.l-type { align-self: flex-start; font-size: .75rem; font-weight: 700; padding: .1em .7em; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--lilac); }
+.l-price { font-size: 1.3rem; font-weight: 800; }
+.l-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
+
+/* Étiquettes d'état (équipement) et de statut (réservation) */
+.l-etat, .l-status { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1em .65em; border-radius: 999px; white-space: nowrap; }
+.l-etat-disponible { background: #CDEFD9; }
+.l-etat-maintenance { background: #FFE7A8; }
+.l-etat-hors_service { background: #F6D5D5; }
+.l-status-en_attente { background: #FFE7A8; }
+.l-status-acceptee { background: #CDEFD9; }
+.l-status-terminee { background: #DDE6F5; }
+.l-status-refusee, .l-status-annulee { background: #F6D5D5; }
+
+/* Fiche d'un équipement / formulaire de réservation */
+.l-detail { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.2em; align-items: start; }
+.l-detail dl { display: grid; grid-template-columns: 150px 1fr; gap: .5em 1em; margin: 0 0 1em; }
+.l-detail dt { color: var(--muted); font-weight: 600; }
+.l-detail dd { margin: 0; }
+.l-periodes { list-style: none; margin: .4em 0 0; padding: 0; }
+.l-periodes li { display: flex; justify-content: space-between; gap: .6em; padding: .4em 0; border-bottom: 1px solid var(--line); }
+.l-free { color: var(--green); font-weight: 700; }
+.l-remises { margin: .3em 0 0; padding-left: 1.2em; color: var(--muted); font-size: .9rem; }
+
+/* Récapitulatif du montant (mis à jour en direct par location.js) */
+.l-recap { background: #fff; border: 2px dashed var(--ink); border-radius: var(--radius); padding: .9em 1.1em; margin: .6em 0 1em; }
+.l-recap table { width: 100%; border-collapse: collapse; }
+.l-recap td { padding: .25em 0; }
+.l-recap td:last-child { text-align: right; font-weight: 600; }
+.l-recap .l-total td { border-top: 2px solid var(--ink); font-size: 1.1rem; font-weight: 800; padding-top: .5em; }
+.l-recap .l-note { margin: .4em 0 0; font-size: .85rem; color: var(--muted); }
+
+/* Champs date et nombre : même apparence que les autres champs du site */
+.l-form input[type=date], .l-form input[type=number] {
+    width: 100%; padding: .65em .9em; border: 2px solid var(--line); border-radius: 10px;
+    background: #fff; font: inherit; color: var(--ink);
+}
+.l-form input[type=date]:focus, .l-form input[type=number]:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(134, 227, 206, .5); }
+
+/* Tableaux du module */
+.l-table .actions { white-space: normal; min-width: 150px; }
+.l-table .actions > * { display: inline-block; margin: .15em 0 .15em .2em; }
+.l-table td:nth-child(n) .l-status, .l-table .l-etat { white-space: nowrap; }
+.l-bars .bar-row { grid-template-columns: 170px 1fr 60px; }
+
+@media (max-width: 900px) {
+    .l-detail { grid-template-columns: 1fr; }
+    .l-detail dl { grid-template-columns: 1fr; }
+}

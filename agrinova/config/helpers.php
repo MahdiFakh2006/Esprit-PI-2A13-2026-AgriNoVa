@@ -77,3 +77,5 @@ function textLength(string $value): int
 {
     return function_exists('mb_strlen') ? mb_strlen($value) : (int) preg_match_all('/./us', $value);
 }
+// MODULE 4 : Marketplace
+function todayDate(): string { return date('Y-m-d'); }
