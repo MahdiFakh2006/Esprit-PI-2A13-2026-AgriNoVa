@@ -52,6 +52,8 @@ require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : F
 require_once __DIR__ . '/controllers/InscriptionController.php';
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
+require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Location d’équipements
+require_once __DIR__ . '/controllers/ReservationController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
@@ -65,6 +67,8 @@ $formationController = new FormationController();
 $inscriptionController = new InscriptionController();
 $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
+$equipementController = new EquipementController();
+$reservationController = new ReservationController($equipementController);
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -495,6 +499,265 @@ switch ($action) {
         $error = $analyseController->delete((int) ($_POST['id'] ?? 0), $_POST);
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Analyse supprimée.');
         header('Location: index.php?action=admin_analyses');
+        exit;
+
+    // =====================================================================
+    // MODULE 4 : LOCATION D'EQUIPEMENTS
+    // =====================================================================
+
+    // ---------- FRONT OFFICE : catalogue et fiche équipement ----------
+    case 'equipements':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $result = $equipementController->search($_GET);
+        require __DIR__ . '/views/equipements.php';
+        break;
+
+    case 'equipement_detail':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $equipement = $equipementController->find((int) ($_GET['id'] ?? 0));
+        if ($equipement === null) {
+            AuthController::flash('error', 'Équipement introuvable.');
+            header('Location: index.php?action=equipements');
+            exit;
+        }
+        $periodes = $reservationController->periodesReservees($equipement->getId());
+        $prochaineLibre = $reservationController->prochaineDateLibre($equipement->getId(), $periodes);
+        require __DIR__ . '/views/equipement_detail.php';
+        break;
+
+    // ---------- FRONT OFFICE : gestion des équipements du vendeur ----------
+    case 'mes_equipements':
+        AuthController::requireRole('vendeur');
+        $result = $equipementController->search($_GET, AuthController::currentUserId());
+        $stats = $reservationController->stats(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_equipements.php';
+        break;
+
+    case 'mes_equipement_create':
+        AuthController::requireRole('vendeur');
+        $errors = [];
+        $old = ['etat' => 'disponible', 'caution' => '0'];
+        if ($isPost) {
+            $errors = $equipementController->create($_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Équipement ajouté.');
+                header('Location: index.php?action=mes_equipements');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $mode = 'vendeur';
+        $editEquipement = null;
+        $vendeurs = [];
+        require __DIR__ . '/views/equipement_form.php';
+        break;
+
+    case 'mes_equipement_edit':
+        AuthController::requireRole('vendeur');
+        $id = (int) ($_GET['id'] ?? 0);
+        $editEquipement = $equipementController->findForEdit($id, AuthController::currentUserId());
+        if ($editEquipement === null) {
+            AuthController::flash('error', 'Équipement introuvable.');
+            header('Location: index.php?action=mes_equipements');
+            exit;
+        }
+        $errors = [];
+        $old = ['nom' => $editEquipement->getNom(), 'type' => $editEquipement->getType(),
+            'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
+            'etat' => $editEquipement->getEtat()];
+        if ($isPost) {
+            $errors = $equipementController->update($id, $_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Équipement modifié.');
+                header('Location: index.php?action=mes_equipements');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $mode = 'vendeur';
+        $vendeurs = [];
+        require __DIR__ . '/views/equipement_form.php';
+        break;
+
+    case 'mes_equipement_delete':
+        AuthController::requireRole('vendeur');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $error = $equipementController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Équipement supprimé.');
+        header('Location: index.php?action=mes_equipements');
+        exit;
+
+    // ---------- FRONT OFFICE : réservations de l'agriculteur ----------
+    case 'reservation_create':
+        AuthController::requireRole('agriculteur');
+        $idEquipement = (int) ($_GET['id_equipement'] ?? $_POST['id_equipement'] ?? 0);
+        $equipement = $equipementController->find($idEquipement);
+        if ($equipement === null) {
+            AuthController::flash('error', 'Équipement introuvable.');
+            header('Location: index.php?action=equipements');
+            exit;
+        }
+        $errors = [];
+        $old = [];
+        if ($isPost) {
+            $errors = $reservationController->create($_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Demande de réservation envoyée.');
+                header('Location: index.php?action=mes_reservations');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $editReservation = null;
+        $periodes = $reservationController->periodesReservees($equipement->getId());
+        $prochaineLibre = $reservationController->prochaineDateLibre($equipement->getId(), $periodes);
+        require __DIR__ . '/views/reservation_form.php';
+        break;
+
+    case 'reservation_edit':
+        AuthController::requireRole('agriculteur');
+        $id = (int) ($_GET['id'] ?? 0);
+        $editReservation = $reservationController->findForUser($id, AuthController::currentUserId());
+        if ($editReservation === null) {
+            AuthController::flash('error', 'Réservation introuvable.');
+            header('Location: index.php?action=mes_reservations');
+            exit;
+        }
+        $equipement = $equipementController->find($editReservation->getIdEquipement());
+        if ($equipement === null) {
+            AuthController::flash('error', 'Équipement introuvable.');
+            header('Location: index.php?action=mes_reservations');
+            exit;
+        }
+        $errors = [];
+        $old = ['date_debut' => $editReservation->getDateDebut(), 'date_fin' => $editReservation->getDateFin()];
+        if ($isPost) {
+            $errors = $reservationController->update($id, $_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Demande de réservation modifiée.');
+                header('Location: index.php?action=mes_reservations');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $periodes = $reservationController->periodesReservees($equipement->getId());
+        $prochaineLibre = $reservationController->prochaineDateLibre($equipement->getId(), $periodes);
+        require __DIR__ . '/views/reservation_form.php';
+        break;
+
+    case 'mes_reservations':
+        AuthController::requireRole('agriculteur');
+        $reservationController->syncStatuts();
+        $result = $reservationController->listForAgriculteur(AuthController::currentUserId(), $_GET);
+        require __DIR__ . '/views/mes_reservations.php';
+        break;
+
+    case 'reservation_cancel':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $error = $reservationController->cancel((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Réservation annulée.');
+        header('Location: index.php?action=mes_reservations');
+        exit;
+
+    // ---------- FRONT OFFICE : demandes reçues par le vendeur ----------
+    case 'reservations_recues':
+        AuthController::requireRole('vendeur');
+        $reservationController->syncStatuts();
+        $result = $reservationController->listForVendeur(AuthController::currentUserId(), $_GET);
+        require __DIR__ . '/views/reservations_recues.php';
+        break;
+
+    case 'reservation_decide':
+        AuthController::requireRole('vendeur');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $decision = (string) ($_POST['decision'] ?? '');
+        $error = $reservationController->decide((int) ($_POST['id'] ?? 0), $decision, $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? ($decision === 'acceptee' ? 'Réservation acceptée.' : 'Réservation refusée.'));
+        header('Location: index.php?action=reservations_recues');
+        exit;
+
+    // ---------- BACK OFFICE : supervision M4 ----------
+    case 'admin_equipements':
+        AuthController::requireRole('admin');
+        $result = $equipementController->search($_GET);
+        $stats = $equipementController->stats();
+        require __DIR__ . '/views/admin_equipements.php';
+        break;
+
+    case 'admin_equipement_create':
+        AuthController::requireRole('admin');
+        $errors = [];
+        $old = ['etat' => 'disponible', 'caution' => '0'];
+        if ($isPost) {
+            $errors = $equipementController->create($_POST, null);
+            if (!$errors) {
+                AuthController::flash('success', 'Équipement ajouté.');
+                header('Location: index.php?action=admin_equipements');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $mode = 'admin'; $editEquipement = null; $vendeurs = $equipementController->getVendeurs();
+        require __DIR__ . '/views/equipement_form.php';
+        break;
+
+    case 'admin_equipement_edit':
+        AuthController::requireRole('admin');
+        $id = (int) ($_GET['id'] ?? 0);
+        $editEquipement = $equipementController->findForEdit($id, null);
+        if ($editEquipement === null) {
+            AuthController::flash('error', 'Équipement introuvable.');
+            header('Location: index.php?action=admin_equipements');
+            exit;
+        }
+        $errors = [];
+        $old = ['nom' => $editEquipement->getNom(), 'type' => $editEquipement->getType(),
+            'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
+            'etat' => $editEquipement->getEtat(), 'id_vendeur' => (string) $editEquipement->getIdVendeur()];
+        if ($isPost) {
+            $errors = $equipementController->update($id, $_POST, null);
+            if (!$errors) {
+                AuthController::flash('success', 'Équipement modifié.');
+                header('Location: index.php?action=admin_equipements');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $mode = 'admin'; $vendeurs = $equipementController->getVendeurs();
+        require __DIR__ . '/views/equipement_form.php';
+        break;
+
+    case 'admin_equipement_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $error = $equipementController->delete((int) ($_POST['id'] ?? 0), $_POST, null);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Équipement supprimé.');
+        header('Location: index.php?action=admin_equipements');
+        exit;
+
+    case 'admin_reservations':
+        AuthController::requireRole('admin');
+        $reservationController->syncStatuts();
+        $result = $reservationController->listAll($_GET);
+        $stats = $reservationController->stats();
+        require __DIR__ . '/views/admin_reservations.php';
+        break;
+
+    case 'admin_reservation_cancel':
+        AuthController::requireRole('admin');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $error = $reservationController->cancel((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId(), true);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Réservation annulée par l’administration.');
+        header('Location: index.php?action=admin_reservations');
+        exit;
+
+    case 'admin_reservation_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) { http_response_code(405); exit('Méthode non autorisée.'); }
+        $error = $reservationController->delete((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Réservation supprimée.');
+        header('Location: index.php?action=admin_reservations');
         exit;
 
     // =====================================================================
