@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-date_default_timezone_set('Africa/Tunis')
+date_default_timezone_set('Africa/Tunis');
     
 // --------------------------------------------------------------
 // 1. Configuration sécurisée de la session (AVANT session_start)
