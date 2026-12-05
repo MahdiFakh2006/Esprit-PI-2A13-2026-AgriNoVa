@@ -56,6 +56,8 @@ require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : R
 require_once __DIR__ . '/controllers/ReponseController.php';
 require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Location d’équipements
 require_once __DIR__ . '/controllers/ReservationController.php';
+require_once __DIR__ . '/controllers/ArbreController.php';       // Module 7 : Adopte un olivier
+require_once __DIR__ . '/controllers/ParrainageController.php';
 
 $authController = new AuthController();
 $userController = new UserController($authController);
@@ -71,6 +73,8 @@ $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
 $equipementController = new EquipementController();
 $reservationController = new ReservationController($equipementController);
+$arbreController = new ArbreController(Database::getConnexion());
+$parrainageController = new ParrainageController(Database::getConnexion());
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -1454,6 +1458,33 @@ switch ($action) {
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Réponse supprimée.');
         header('Location: index.php?action=admin_reclamation_detail&id=' . (int) ($_POST['id_reclamation'] ?? 0));
         exit;
+
+    // =====================================================================
+    // MODULE 7 : ADOPTE UN OLIVIER
+    // =====================================================================
+    // ---------- FRONT OFFICE ----------
+    case 'oliviers':
+        $arbreController->catalogue();
+        break;
+    case 'arbre_detail':
+        $arbreController->detail();
+        break;
+    case 'mes_arbres':
+        $arbreController->mesArbres();
+        break;
+    case 'parrainer':
+        $parrainageController->parrainer();
+        break;
+    case 'mes_parrainages':
+        $parrainageController->mesParrainages();
+        break;
+    // ---------- BACK OFFICE ----------
+    case 'admin_arbres':
+        $arbreController->adminArbres();
+        break;
+    case 'admin_parrainages':
+        $parrainageController->adminParrainages();
+        break;
 
     default:
         http_response_code(404);

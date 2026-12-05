@@ -77,5 +77,34 @@ function textLength(string $value): int
 {
     return function_exists('mb_strlen') ? mb_strlen($value) : (int) preg_match_all('/./us', $value);
 }
-// MODULE 4 : Marketplace
-function todayDate(): string { return date('Y-m-d'); }
+
+// ---------------------------------------------------------------------
+// MODULE 4 : Location d'équipements
+// ---------------------------------------------------------------------
+
+/** Date du jour au format SQL (AAAA-MM-JJ), utilisée pour les comparaisons de réservations. */
+function todayDate(): string
+{
+    return date('Y-m-d');
+}
+
+/** Date AAAA-MM-JJ affichée à la française (JJ/MM/AAAA). */
+function dateFr(string $date): string
+{
+    $ts = strtotime($date);
+    return $ts === false ? $date : date('d/m/Y', $ts);
+}
+
+/** Étiquette HTML de l'état d'un équipement (déjà échappée). */
+function equipementEtatBadge(string $etat): string
+{
+    $label = EquipementController::ETATS[$etat] ?? $etat;
+    return '<span class="l-etat l-etat-' . e($etat) . '">' . e($label) . '</span>';
+}
+
+/** Étiquette HTML du statut d'une réservation (déjà échappée). */
+function reservationBadge(string $statut): string
+{
+    $label = ReservationController::STATUTS[$statut] ?? $statut;
+    return '<span class="l-status l-status-' . e($statut) . '">' . e($label) . '</span>';
+}

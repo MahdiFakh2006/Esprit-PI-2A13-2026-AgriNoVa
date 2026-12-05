@@ -1,28 +1,48 @@
-﻿<?php $pageTitle = 'Détail olivier'; require __DIR__ . '/layout.php'; ?>
-<section class="container">
+<?php
+/**
+ * views/arbre_detail.php — FRONT OFFICE M7 : fiche d'un olivier + formulaire de parrainage.
+ * Attend : $arbre (array), $errors, $old, $csrfToken
+ */
+$title = 'Olivier ' . $arbre['variete'];
+$peutParrainer = AuthController::hasRole('parrain', 'admin');
+ob_start();
+?>
+<p><a href="index.php?action=oliviers">← Retour aux oliviers</a></p>
+
+<section class="panel">
     <h1><?= e($arbre['variete']) ?> (<?= e($arbre['region']) ?>)</h1>
-    <?php if (!empty($_SESSION['flash_error'])): ?><p class="alert-error"><?= e($_SESSION['flash_error']) ?></p><?php unset($_SESSION['flash_error']); endif; ?>
-    <p>Âge : <?= e((string)$arbre['age_ans']) ?> ans | Prix annuel : <?= e((string)$arbre['prix_annuel']) ?> DT</p>
-    <p>Description : <?= e($arbre['description'] ?? '—') ?></p>
-    <p>Journal / récolte : <?= e($arbre['journal_recolte'] ?? 'Aucun journal publié') ?></p>
+    <p>Âge : <?= e($arbre['age_ans']) ?> ans · Prix annuel : <strong><?= e(money($arbre['prix_annuel'])) ?></strong></p>
+    <p><strong>Description :</strong> <?= e($arbre['description'] ?? '—') ?></p>
+    <p><strong>Journal / récolte :</strong> <?= e($arbre['journal_recolte'] ?? 'Aucun journal publié') ?></p>
+</section>
 
+<?php if ($peutParrainer): ?>
+<section class="panel">
     <h2>Parrainer cet olivier</h2>
-    <form method="POST" action="index.php?action=parrainer" class="js-validate" novalidate>
+    <form method="post" action="index.php?action=parrainer" class="js-validate" novalidate>
         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-        <input type="hidden" name="id_arbre" value="<?= e((string)$arbre['id_arbre']) ?>">
+        <input type="hidden" name="id_arbre" value="<?= (int) $arbre['id_arbre'] ?>">
 
         <div class="field">
-            <label>Date de début</label>
-            <input type="date" name="date_debut" value="<?= e(old('date_debut', date('Y-m-d'))) ?>" data-rules="required">
-            <small class="field-error"><?= e(fieldError('date_debut', $errors ?? [])) ?></small>
+            <label for="date_debut">Date de début</label>
+            <input type="date" id="date_debut" name="date_debut" value="<?= old($old, 'date_debut', date('Y-m-d')) ?>"
+                   min="<?= e(date('Y-m-d')) ?>" class="<?= invalid($errors, 'date_debut') ?>" data-rules="required|date|futuredate">
+            <?= fieldError($errors, 'date_debut') ?>
         </div>
 
         <div class="field">
-            <label>Durée (1 à 36 mois)</label>
-            <input type="number" name="duree_mois" min="1" max="36" value="<?= e(old('duree_mois', '12')) ?>" data-rules="required|number|min:1">
-            <small class="field-error"><?= e(fieldError('duree_mois', $errors ?? [])) ?></small>
+            <label for="duree_mois">Durée (1 à 36 mois)</label>
+            <input type="number" id="duree_mois" name="duree_mois" min="1" max="36" value="<?= old($old, 'duree_mois', '12') ?>"
+                   class="<?= invalid($errors, 'duree_mois') ?>" data-rules="required|integer|min:1|max:36">
+            <?= fieldError($errors, 'duree_mois') ?>
         </div>
 
-        <button type="submit">Confirmer le parrainage</button>
+        <button type="submit" class="btn btn-primary">Confirmer le parrainage</button>
     </form>
 </section>
+<?php else: ?>
+    <p class="muted">Seuls les comptes « parrain » peuvent parrainer un olivier.</p>
+<?php endif; ?>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/layout.php';

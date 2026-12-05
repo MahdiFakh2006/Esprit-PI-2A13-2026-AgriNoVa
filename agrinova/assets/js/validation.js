@@ -9,7 +9,7 @@
  *
  * Règles disponibles : required, name, email, phone, password, password? (facultatif),
  * match:autreChamp, checked, number, integer, min:x, max:x, minlen:x, maxlen:x,
- * date, futuredate, after:autreChampDate.
+ * date, futuredate, after:autreChampDate, notbefore:autreChampDate.
  *
  * IMPORTANT : ces contrôles améliorent le confort, mais le PHP refait toujours
  * les mêmes vérifications côté serveur (le JavaScript peut être désactivé).
@@ -33,7 +33,8 @@
         maxlen: (x) => 'Au maximum ' + x + ' caractères.',
         date: 'Date invalide.',
         futuredate: 'La date doit être aujourd’hui ou plus tard.',
-        after: 'Cette date doit être postérieure à la date de début.'
+        after: 'Cette date doit être postérieure à la date de début.',
+        notbefore: 'Cette date ne peut pas être avant la date de début.'
     };
 
     const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ '\-]{1,49}$/;
@@ -83,6 +84,11 @@
                 case 'after': {
                     const start = form.querySelector('[name="' + arg + '"]');
                     if (start && start.value && new Date(value) <= new Date(start.value)) return MESSAGES.after;
+                    break;
+                }
+                case 'notbefore': {   // même jour accepté (Module 4 : location d'une seule journée)
+                    const start = form.querySelector('[name="' + arg + '"]');
+                    if (start && start.value && new Date(value) < new Date(start.value)) return MESSAGES.notbefore;
                     break;
                 }
             }

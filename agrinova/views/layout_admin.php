@@ -7,8 +7,8 @@ $flashes = AuthController::takeFlashes();
 $active = $active ?? '';
 // Menus des autres modules : chaque membre remplace « # » par son action quand son module est intégré
 $modules = [
-    ['M3', 'Diagnostic IA', 'index.php?action=admin_maladies'], ['M4', 'Locations', '#'],
-    ['M5', 'Réclamations', 'index.php?action=admin_reclamations'], ['M6', 'Formations', 'index.php?action=admin_formations'], ['M7', 'Parrainages', '#'],
+    ['M3', 'Diagnostic IA', 'index.php?action=admin_maladies'], ['M4', 'Équipements', 'index.php?action=admin_equipements'], ['M4', 'Réservations', 'index.php?action=admin_reservations'],
+    ['M5', 'Réclamations', 'index.php?action=admin_reclamations'], ['M6', 'Formations', 'index.php?action=admin_formations'], ['M7', 'Oliviers', 'index.php?action=admin_arbres'], ['M7', 'Parrainages', 'index.php?action=admin_parrainages'],
 ];
 ?>
 <!DOCTYPE html>
