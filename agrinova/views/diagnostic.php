@@ -100,7 +100,10 @@ ob_start();
 <section class="panel diag-history">
     <div class="panel-head">
         <h2>Mes analyses</h2>
-        <?php if (count($recentes) > 5): ?><a href="index.php?action=mes_analyses">Voir les <?= count($recentes) ?> analyses →</a><?php endif; ?>
+        <span class="diag-history-links">
+            <a href="index.php?action=stats_maladies">Mes statistiques →</a>
+            <?php if (count($recentes) > 5): ?><a href="index.php?action=mes_analyses">Voir les <?= count($recentes) ?> analyses →</a><?php endif; ?>
+        </span>
     </div>
     <?php if (!$recentes): ?>
         <p class="muted">Vous n’avez encore analysé aucune feuille.</p>

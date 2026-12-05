@@ -46,7 +46,8 @@ require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/UserController.php';
 require_once __DIR__ . '/controllers/MaladieController.php';
 require_once __DIR__ . '/controllers/AnalyseController.php';
-require_once __DIR__ . '/controllers/DemandeMaladieController.php';   // M3 : demandes d'ajout de maladie
+require_once __DIR__ . '/controllers/DemandeMaladieController.php';
+require_once __DIR__ . '/controllers/StatistiqueMaladieController.php'; // M3 : statistiques des maladies probables   // M3 : demandes d'ajout de maladie
 require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
@@ -67,6 +68,7 @@ $userController = new UserController($authController);
 $maladieController = new MaladieController();
 $analyseController = new AnalyseController($maladieController);
 $demandeMaladieController = new DemandeMaladieController();
+$statsMaladieController = new StatistiqueMaladieController();
 $biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
@@ -614,6 +616,32 @@ switch ($action) {
         header('Location: index.php?action=admin_demandes_maladie');
         exit;
 
+    // ---------- M3 métier avancé : statistiques des maladies probables ----------
+    case 'admin_stats_maladies':
+    case 'admin_stats_maladies_csv':
+        AuthController::requireRole('admin');
+        $f = $statsMaladieController->filtres($_GET);
+        $tb = $statsMaladieController->tableauDeBord($f);
+        if ($action === 'admin_stats_maladies_csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="statistiques-maladies-' . date('Y-m-d') . '.csv"');
+            echo StatistiqueMaladieController::csv($tb['classement']);
+            exit;
+        }
+        $culturesListe = $statsMaladieController->cultures();
+        require __DIR__ . '/views/admin_stats_maladies.php';
+        break;
+
+    case 'stats_maladies':
+        AuthController::requireRole('agriculteur');
+        $uid = AuthController::currentUserId();
+        $f = $statsMaladieController->filtres($_GET, $uid);
+        $tb = $statsMaladieController->tableauDeBord($f, $uid);
+        $culturesListe = $statsMaladieController->cultures($uid);
+        $circulation = $statsMaladieController->enCirculation(3);
+        require __DIR__ . '/views/stats_maladies.php';
+        break;
+
     case 'admin_analyses':
         AuthController::requireRole('admin');
         $result = $analyseController->search($_GET);
@@ -672,7 +700,7 @@ switch ($action) {
         $errors = [];
         $old = ['etat' => 'disponible', 'caution' => '0'];
         if ($isPost) {
-            $errors = $equipementController->create($_POST, AuthController::currentUserId());
+            $errors = $equipementController->create($_POST, AuthController::currentUserId(), $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement ajouté.');
                 header('Location: index.php?action=mes_equipements');
@@ -700,7 +728,7 @@ switch ($action) {
             'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
             'etat' => $editEquipement->getEtat()];
         if ($isPost) {
-            $errors = $equipementController->update($id, $_POST, AuthController::currentUserId());
+            $errors = $equipementController->update($id, $_POST, AuthController::currentUserId(), $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement modifié.');
                 header('Location: index.php?action=mes_equipements');
@@ -825,7 +853,7 @@ switch ($action) {
         $errors = [];
         $old = ['etat' => 'disponible', 'caution' => '0'];
         if ($isPost) {
-            $errors = $equipementController->create($_POST, null);
+            $errors = $equipementController->create($_POST, null, $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement ajouté.');
                 header('Location: index.php?action=admin_equipements');
@@ -851,7 +879,7 @@ switch ($action) {
             'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
             'etat' => $editEquipement->getEtat(), 'id_vendeur' => (string) $editEquipement->getIdVendeur()];
         if ($isPost) {
-            $errors = $equipementController->update($id, $_POST, null);
+            $errors = $equipementController->update($id, $_POST, null, $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement modifié.');
                 header('Location: index.php?action=admin_equipements');
