@@ -11,6 +11,8 @@ require_once __DIR__ . '/../models/FormationModel.php';
 class FormationController
 {
     public const THEMES = ['Irrigation', 'Gestion de l’eau', 'Drones', 'Capteurs', 'Intelligence artificielle', 'Agriculture biologique'];
+    public const NIVEAUX = ['debutant' => 'Débutant', 'intermediaire' => 'Intermédiaire', 'avance' => 'Avancé'];
+    public const PROGRAMME_MAX = 3000;
     public const STATUTS = ['en_attente' => 'En attente', 'validee' => 'Validée', 'annulee' => 'Annulée'];
     public const PLACES_MAX = 200;
     public const PDF_MAX = 5 * 1024 * 1024;       // 5 Mo
@@ -89,6 +91,73 @@ class FormationController
         $formations = array_map([FormationModel::class, 'fromArray'], $stmt->fetchAll());
 
         return compact('formations', 'total', 'page', 'pages', 'q', 'theme');
+    }
+
+    /**
+     * FRONT OFFICE : calendrier mensuel (métier avancé). Formations validées du mois, regroupées par jour.
+     * $mois au format AAAA-MM ; un mois invalide ou hors limites revient au mois courant.
+     */
+    public function calendrierMois(string $mois, int $agriculteurId = 0): array
+    {
+        $debut = DateTime::createFromFormat('!Y-m', $mois);
+        if (!$debut || $debut->format('Y-m') !== $mois || (int) $debut->format('Y') < 2020 || (int) $debut->format('Y') > 2035) {
+            $debut = new DateTime(date('Y-m-01'));
+        }
+        $fin = (clone $debut)->modify('+1 month');
+
+        $deja = ", (SELECT COUNT(*) FROM inscription i2 WHERE i2.id_formation = f.id_formation
+                    AND i2.id_agriculteur = :uid AND i2.statut <> 'annule') AS deja_inscrit";
+        $sql = str_replace(' FROM formation f', $deja . ' FROM formation f', self::SELECT);
+        $stmt = $this->db->prepare($sql . " WHERE f.statut = 'validee' AND f.date_formation >= :debut AND f.date_formation < :fin
+                                             ORDER BY f.date_formation ASC");
+        $stmt->execute(['uid' => $agriculteurId, 'debut' => $debut->format('Y-m-d 00:00:00'), 'fin' => $fin->format('Y-m-d 00:00:00')]);
+
+        $parJour = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $f = FormationModel::fromArray($row);
+            $parJour[date('Y-m-d', strtotime($f->getDateFormation()))][] = $f;
+        }
+        return [
+            'debut'     => $debut,
+            'parJour'   => $parJour,
+            'total'     => array_sum(array_map('count', $parJour)),
+            'precedent' => (clone $debut)->modify('-1 month')->format('Y-m'),
+            'suivant'   => $fin->format('Y-m'),
+        ];
+    }
+
+    /** Prochaines formations validées (assistant et calendrier). */
+    public function prochaines(int $limite, int $agriculteurId = 0): array
+    {
+        $deja = ", (SELECT COUNT(*) FROM inscription i2 WHERE i2.id_formation = f.id_formation
+                    AND i2.id_agriculteur = :uid AND i2.statut <> 'annule') AS deja_inscrit";
+        $sql = str_replace(' FROM formation f', $deja . ' FROM formation f', self::SELECT);
+        $stmt = $this->db->prepare($sql . " WHERE f.statut = 'validee' AND f.date_formation >= :now
+                                             ORDER BY f.date_formation ASC LIMIT " . max(1, min(50, $limite)));
+        $stmt->execute(['uid' => $agriculteurId, 'now' => self::now()]);
+        return array_map([FormationModel::class, 'fromArray'], $stmt->fetchAll());
+    }
+
+    /**
+     * Fichier iCalendar (.ics) d'une formation : l'agriculteur l'ajoute à l'agenda de son téléphone.
+     * Durée indicative : 3 heures (la table ne stocke que l'heure de début).
+     */
+    public static function ics(FormationModel $f): string
+    {
+        $echapper = static fn (string $t): string => str_replace(["\\", ';', ',', "\n"], ['\\\\', '\\;', '\\,', '\\n'], $t);
+        $debut = strtotime($f->getDateFormation());
+        $lignes = [
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AgriNoVa//Formations//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:formation-' . $f->getId() . '@agrinova.tn',
+            'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+            'DTSTART:' . date('Ymd\THis', $debut),
+            'DTEND:' . date('Ymd\THis', $debut + 3 * 3600),
+            'SUMMARY:' . $echapper('Formation AgriNoVa : ' . $f->getTitre()),
+            'DESCRIPTION:' . $echapper($f->getTheme() . ' · niveau ' . (self::NIVEAUX[$f->getNiveau()] ?? '') . ' · formateur : ' . $f->getNomFormateur()),
+            'END:VEVENT', 'END:VCALENDAR',
+        ];
+        return implode("\r\n", $lignes) . "\r\n";
     }
 
     public function find(int $id, int $agriculteurId = 0): ?FormationModel
@@ -233,8 +302,8 @@ class FormationController
             return $errors;
         }
         $stmt = $this->db->prepare(
-            'INSERT INTO formation (titre, theme, date_formation, places_max, support_cours, statut, id_formateur)
-             VALUES (:titre, :theme, :date, :places, :support, :statut, :formateur)'
+            'INSERT INTO formation (titre, theme, niveau, programme, date_formation, places_max, support_cours, statut, id_formateur)
+             VALUES (:titre, :theme, :niveau, :programme, :date, :places, :support, :statut, :formateur)'
         );
         $stmt->execute($data + ['support' => $fichier, 'statut' => $vendeurId === null ? 'validee' : 'en_attente']);
         return [];
@@ -271,7 +340,7 @@ class FormationController
             return $errors;
         }
         $stmt = $this->db->prepare(
-            'UPDATE formation SET titre = :titre, theme = :theme, date_formation = :date, places_max = :places,
+            'UPDATE formation SET titre = :titre, theme = :theme, niveau = :niveau, programme = :programme, date_formation = :date, places_max = :places,
                     support_cours = :support, id_formateur = :formateur
              WHERE id_formation = :id'
         );
@@ -287,6 +356,8 @@ class FormationController
         $theme = (string) ($post['theme'] ?? '');
         $date  = trim((string) ($post['date_formation'] ?? ''));
         $places = trim((string) ($post['places_max'] ?? ''));
+        $niveau = (string) ($post['niveau'] ?? '');
+        $programme = trim(str_replace("\r\n", "\n", (string) ($post['programme'] ?? '')));
 
         $len = textLength($titre);
         if ($len < 3 || $len > 150) {
@@ -294,6 +365,15 @@ class FormationController
         }
         if (!in_array($theme, self::THEMES, true)) {
             $errors['theme'] = 'Choisissez un thème de la liste.';
+        }
+
+        if (!array_key_exists($niveau, self::NIVEAUX)) {
+            $errors['niveau'] = 'Choisissez un niveau de la liste.';
+        }
+        // Programme facultatif, mais s'il est donné il doit être assez détaillé pour être résumé par l'assistant
+        $lenProg = textLength($programme);
+        if ($programme !== '' && ($lenProg < 30 || $lenProg > self::PROGRAMME_MAX)) {
+            $errors['programme'] = 'Le programme doit contenir entre 30 et ' . self::PROGRAMME_MAX . ' caractères (ou rester vide).';
         }
 
         // Champ « datetime-local » : 2027-01-12T09:00
@@ -318,7 +398,8 @@ class FormationController
         }
 
         $data = [
-            'titre' => $titre, 'theme' => $theme,
+            'titre' => $titre, 'theme' => $theme, 'niveau' => $niveau,
+            'programme' => $programme === '' ? null : $programme,
             'date' => $dt ? $dt->format('Y-m-d H:i:00') : '',
             'places' => (int) $places, 'formateur' => $formateur,
         ];

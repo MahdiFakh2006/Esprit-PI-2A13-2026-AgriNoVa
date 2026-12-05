@@ -21,10 +21,11 @@ ob_start();
             <div class="f-hero-actions">
                 <?php if ($isAgriculteur): ?>
                     <a class="btn btn-primary" href="index.php?action=mes_formations">Mes formations</a>
+                    <a class="btn btn-ghost" href="#assistant" data-cb-open>Demander à l’assistant IA</a>
                 <?php else: ?>
                     <a class="btn btn-primary" href="index.php?action=formation_proposer">+ Proposer une formation</a>
                 <?php endif; ?>
-                <a class="btn btn-ghost" href="#calendrier">Voir le calendrier</a>
+                <a class="btn btn-ghost" href="index.php?action=formations_calendrier">Voir le calendrier</a>
             </div>
         </div>
         <div class="fo-hero-side f-hero-themes">
@@ -56,7 +57,13 @@ ob_start();
 <?php endif; ?>
 
 <div class="fo-section-head" id="calendrier">
-    <h2>Calendrier des sessions</h2>
+    <div>
+        <h2>Calendrier des sessions</h2>
+        <nav class="f-vues" aria-label="Affichage">
+            <a class="f-vue actif" href="index.php?action=formations#calendrier">Liste</a>
+            <a class="f-vue" href="index.php?action=formations_calendrier">Mois</a>
+        </nav>
+    </div>
     <form method="get" action="index.php" class="filters">
         <input type="hidden" name="action" value="formations">
         <input type="search" name="q" value="<?= e($result['q']) ?>" placeholder="Rechercher un titre" maxlength="100">
@@ -82,6 +89,7 @@ ob_start();
             <span class="f-cal"><small><?= e($mois[(int) date('n', $ts)]) ?></small><b><?= date('d', $ts) ?></b></span>
             <div class="f-row-main">
                 <span class="f-theme"><?= e($f->getTheme()) ?></span>
+                <span class="f-niveau f-niveau-<?= e($f->getNiveau()) ?>"><?= e(FormationController::NIVEAUX[$f->getNiveau()] ?? '') ?></span>
                 <h3><a href="index.php?action=formation_detail&amp;id=<?= (int) $f->getId() ?>"><?= e($f->getTitre()) ?></a></h3>
                 <p class="f-meta"><?= e(date('d/m/Y', $ts)) ?> à <?= e(date('H\hi', $ts)) ?> · par <?= e($f->getNomFormateur()) ?></p>
             </div>
@@ -132,6 +140,7 @@ ob_start();
         <span class="f-attest-seal">Validée</span>
     </div>
 </section>
+<?php if ($isAgriculteur) { require __DIR__ . '/_chatbot_formations.php'; } ?>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

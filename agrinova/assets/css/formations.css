@@ -96,3 +96,56 @@
 .f-side-btn { margin-top: 1em; }
 .kpi-unit { font-size: .55em; color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .f-side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; margin-top: .5em; }
+
+/* ---------- M6 : niveau des formations ---------- */
+.f-niveau { display: inline-block; margin-left: .3em; font-size: .72rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; }
+.f-niveau-debutant { background: #E4EEF9; color: #1F4E86; }
+.f-niveau-intermediaire { background: var(--amber-soft, #FEF3E2); color: var(--amber, #B45309); }
+.f-niveau-avance { background: var(--lilac, #F3E8F7); color: var(--purple, #6B2C83); }
+.f-programme { line-height: 1.55; max-width: 70ch; }
+
+/* ---------- M6 métier avancé : bascule liste / mois et calendrier mensuel ---------- */
+.f-vues { display: inline-flex; gap: 4px; margin-top: .5em; padding: 4px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); }
+.f-vue { padding: .35em 1em; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--text-2); text-decoration: none; }
+.f-vue.actif { background: var(--night, #06120D); color: #fff; }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; margin: 1.4em 0 1em; }
+.cal-head h2 { margin: 0; font-family: var(--font-title); font-size: 2rem; text-transform: capitalize; }
+.cal-nav { display: flex; gap: .4em; }
+.cal-nav a { padding: .5em .95em; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .88rem; }
+.cal-nav a:hover { border-color: var(--deep); }
+.cal-nav a.cal-today { background: var(--night, #06120D); color: #fff; border-color: transparent; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--line); gap: 1px; }
+.cal-dow { padding: .6em; background: var(--paper); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
+.cal-day { min-height: 118px; padding: .5em; background: var(--paper); display: flex; flex-direction: column; gap: .35em; }
+.cal-day.hors { background: #FAFAF8; }
+.cal-day.hors .cal-num { color: #B9C1BC; }
+.cal-day.passe .cal-num { color: var(--muted); }
+.cal-num { font-weight: 700; font-size: .9rem; }
+.cal-day.aujourdhui .cal-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--deep); color: #fff; }
+.cal-evt { display: block; padding: .35em .5em; border-radius: 8px; font-size: .76rem; line-height: 1.3; text-decoration: none; color: var(--ink);
+    background: var(--mint-soft, #E8F4EC); border-left: 3px solid var(--deep); }
+.cal-evt:hover { filter: brightness(.96); }
+.cal-evt b { display: block; font-weight: 700; }
+.cal-evt small { color: var(--text-2); }
+.cal-evt.inscrit { background: var(--night, #06120D); color: #fff; border-left-color: var(--mint); }
+.cal-evt.inscrit small { color: rgba(255, 255, 255, .75); }
+.cal-evt.complet { opacity: .6; }
+.cal-evt.passee { background: #F1F2F0; border-left-color: #B9C1BC; color: var(--muted); }
+.cal-evt.t-drones { border-left-color: #1F4E86; }
+.cal-evt.t-capteurs { border-left-color: #B45309; }
+.cal-evt.t-intelligence-artificielle { border-left-color: #6B2C83; }
+.cal-evt.t-agriculture-biologique { border-left-color: #8A3A1C; }
+.cal-evt.t-gestion-de-l-eau { border-left-color: #0E7490; }
+
+.cal-legende { display: flex; gap: 1.2em; flex-wrap: wrap; margin: 1em 0 0; font-size: .82rem; color: var(--text-2); }
+.cal-legende span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .4em; vertical-align: -1px; background: var(--mint-soft, #E8F4EC); border-left: 3px solid var(--deep); }
+.cal-legende .l-inscrit::before { background: var(--night, #06120D); border-left-color: var(--mint); }
+.cal-legende .l-passee::before { background: #F1F2F0; border-left-color: #B9C1BC; }
+
+.cal-liste { display: none; }
+@media (max-width: 760px) {
+    .cal-grid { display: none; }
+    .cal-liste { display: flex; flex-direction: column; gap: .6em; }
+}

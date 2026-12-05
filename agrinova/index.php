@@ -53,6 +53,7 @@ require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
 require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
 require_once __DIR__ . '/controllers/InscriptionController.php';
+require_once __DIR__ . '/controllers/ChatbotFormationController.php'; // M6 : assistant IA des formations
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
 require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Location d’équipements
@@ -72,6 +73,7 @@ $produitController = new ProduitController();
 $commandeController = new CommandeController();
 $formationController = new FormationController();
 $inscriptionController = new InscriptionController();
+$chatbotController = new ChatbotFormationController();
 $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
 $equipementController = new EquipementController();
@@ -1238,6 +1240,53 @@ switch ($action) {
         require __DIR__ . '/views/formations.php';
         break;
 
+    // ---------- M6 métier avancé : calendrier mensuel + ajout à l'agenda (.ics) ----------
+    case 'formations_calendrier':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $cal = $formationController->calendrierMois((string) ($_GET['mois'] ?? date('Y-m')), AuthController::currentUserId());
+        require __DIR__ . '/views/formations_calendrier.php';
+        break;
+
+    case 'formation_ics':
+        AuthController::requireRole('agriculteur', 'vendeur', 'admin');
+        $formation = $formationController->find((int) ($_GET['id'] ?? 0));
+        if ($formation === null || $formation->getStatut() !== 'validee') {
+            http_response_code(404);
+            require __DIR__ . '/views/error_404.php';
+            exit;
+        }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="formation-agrinova-' . $formation->getId() . '.ics"');
+        echo FormationController::ics($formation);
+        exit;
+
+    // ---------- M6 outil IA : assistant des formations (réponse JSON au JavaScript) ----------
+    case 'formation_chatbot':
+        AuthController::requireRole('agriculteur');
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$isPost) {
+            http_response_code(405);
+            echo json_encode(['erreur' => 'Méthode non autorisée.']);
+            exit;
+        }
+        $reponse = $chatbotController->repondre(AuthController::currentUserId(), $_POST);
+        if (isset($reponse['erreur'])) {
+            http_response_code(422);
+        }
+        echo json_encode($reponse, JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'formation_chatbot_effacer':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $chatbotController->effacer(AuthController::currentUserId(), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Conversation effacée.');
+        header('Location: index.php?action=formations');
+        exit;
+
     case 'formation_detail':
         AuthController::requireRole('agriculteur', 'vendeur');
         $formation = $formationController->find((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
@@ -1319,6 +1368,7 @@ switch ($action) {
             'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
             'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
             'places_max' => (string) $editFormation->getPlacesMax(),
+            'niveau' => $editFormation->getNiveau(), 'programme' => (string) $editFormation->getProgramme(),
         ] : [];
         if ($isPost) {
             $errors = $editFormation
@@ -1388,6 +1438,7 @@ switch ($action) {
             'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
             'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
             'places_max' => (string) $editFormation->getPlacesMax(), 'id_formateur' => (string) $editFormation->getIdFormateur(),
+            'niveau' => $editFormation->getNiveau(), 'programme' => (string) $editFormation->getProgramme(),
         ] : [];
         if ($isPost) {
             $errors = $editFormation

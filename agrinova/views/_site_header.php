@@ -14,7 +14,7 @@ $siteMenus = [
         'Marketplace'   => ['catalogue', ['catalogue', 'produit_detail', 'produit_comparer', 'panier', 'mes_commandes']],
         'Location'      => ['equipements', ['equipements', 'equipement_detail', 'reservation_create', 'reservation_edit', 'mes_reservations']],
         'Diagnostic IA' => ['diagnostic', ['diagnostic', 'analyse_resultat', 'mes_analyses', 'mes_demandes_maladie', 'demande_maladie_new', 'demande_maladie_edit']],
-        'Formations'    => ['formations', ['formations', 'formation_detail', 'mes_formations']],
+        'Formations'    => ['formations', ['formations', 'formation_detail', 'mes_formations', 'formations_calendrier']],
         'Mes oliviers'  => ['mes_arbres', ['mes_arbres', 'arbre_detail']],
         'Support'       => ['mes_reclamations', ['mes_reclamations', 'reclamation_new', 'reclamation_edit', 'reclamation_detail', 'faq']],
     ],
@@ -23,7 +23,7 @@ $siteMenus = [
         'Mes produits'   => ['mes_produits', ['mes_produits', 'mes_produit_create', 'mes_produit_edit']],
         'Marketplace'    => ['catalogue', ['catalogue', 'produit_detail', 'produit_comparer']],
         'Location'       => ['mes_equipements', ['mes_equipements', 'mes_equipement_create', 'mes_equipement_edit', 'reservations_recues', 'equipements', 'equipement_detail']],
-        'Formations'     => ['formations', ['formation_proposer', 'formation_modifier', 'formation_inscrits', 'formations', 'formation_detail']],
+        'Formations'     => ['formations', ['formation_proposer', 'formation_modifier', 'formation_inscrits', 'formations', 'formation_detail', 'formations_calendrier']],
         'Support'        => ['mes_reclamations', ['mes_reclamations', 'reclamation_new', 'reclamation_edit', 'reclamation_detail', 'faq']],
     ],
     'parrain' => [
