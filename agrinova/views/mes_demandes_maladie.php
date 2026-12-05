@@ -6,7 +6,7 @@
 $title = 'Mes demandes de maladie';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <p class="fo-crumb"><a href="index.php?action=diagnostic">Diagnostic IA</a> / Mes demandes</p>
 <div class="fo-section-head dm-head">

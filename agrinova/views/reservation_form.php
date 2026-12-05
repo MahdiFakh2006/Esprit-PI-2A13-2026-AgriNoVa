@@ -12,8 +12,8 @@ $formAction = $isEdit
 $dec = fn(float $n): string => number_format($n, 2, '.', '');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
-<script src="assets/js/location.js" defer></script>
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
+<script src="<?= asset('assets/js/location.js') ?>" defer></script>
 
 <section class="hero">
     <h1><?= e($title) ?></h1>

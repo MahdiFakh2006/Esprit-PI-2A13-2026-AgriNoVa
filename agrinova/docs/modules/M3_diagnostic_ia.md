@@ -202,3 +202,23 @@ uploads/analyses/                    # photos envoyées (ignorées par Git)
 | Résultat du diagnostic (Front Office) | Gestion des maladies (Back Office) |
 |---|---|
 | ![Résultat du diagnostic](../captures/m3-front.png) | ![Gestion des maladies](../captures/m3-back.png) |
+
+## Demandes d'ajout de maladie (3e entité du module)
+
+Quand le diagnostic ne reconnaît pas une maladie, l'agriculteur peut la **proposer** ; l'administrateur l'**accepte**
+(la maladie est créée dans le catalogue et reconnue par les analyses suivantes) ou la **refuse** avec un motif.
+
+- Table `demande_maladie` (`database/m3_demandes_maladie.sql`) : clés étrangères vers `utilisateur` (auteur, `ON DELETE CASCADE`),
+  `analyse` (photo d'origine, `ON DELETE SET NULL`) et `maladie` (maladie créée, `ON DELETE SET NULL`).
+- Fichiers : `models/DemandeMaladieModel.php`, `controllers/DemandeMaladieController.php`,
+  `views/demande_maladie_form.php`, `views/mes_demandes_maladie.php`, `views/admin_demandes_maladie.php`.
+- Front Office : `demande_maladie_new` (depuis un résultat « non identifié » ou douteux, la culture et la photo sont reprises),
+  `mes_demandes_maladie`, `demande_maladie_edit`, `demande_maladie_delete`.
+- Back Office : `admin_demandes_maladie` (onglet « Demandes des agriculteurs »), `admin_demande_accepter`, `admin_demande_refuser`, `admin_demande_delete`.
+
+Règles métier :
+1. La maladie proposée ne doit pas déjà exister pour cette culture, ni déjà attendre une réponse (même nom, même culture).
+2. 5 demandes en attente au plus par agriculteur.
+3. L'agriculteur ne modifie ou ne supprime sa demande que tant qu'elle est en attente.
+4. Accepter exige le traitement, la gravité et la couleur ; la création de la maladie et la mise à jour de la demande se font dans une **transaction**.
+5. Refuser exige un motif (5 à 255 caractères), affiché à l'agriculteur.

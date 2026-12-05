@@ -142,6 +142,7 @@ class DashboardController
             ['Réservations à décider', 'en attente de réponse du vendeur', "SELECT COUNT(*) FROM reservation WHERE statut = 'en_attente'", 'admin_reservations&statut=en_attente'],
             ['Formations à valider', 'proposées par des vendeurs', "SELECT COUNT(*) FROM formation WHERE statut = 'en_attente'", 'admin_formations&statut=en_attente'],
             ['Oliviers à valider', 'avant publication aux parrains', "SELECT COUNT(*) FROM arbre WHERE statut = 'en_attente'", 'admin_arbres&statut=en_attente'],
+            ['Maladies proposées', 'par les agriculteurs (M3)', "SELECT COUNT(*) FROM demande_maladie WHERE statut = 'en_attente'", 'admin_demandes_maladie&statut=en_attente'],
             ['Analyses IA à vérifier', 'confiance inférieure à 60 %', 'SELECT COUNT(*) FROM analyse WHERE confiance < 60', 'admin_analyses&etat=douteux'],
         ];
         $liste = [];

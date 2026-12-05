@@ -7,7 +7,7 @@
 $title = 'Mes formations';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <section class="panel">
     <div class="panel-head">

@@ -487,3 +487,57 @@ td.is-current { box-shadow: inset 3px 0 0 var(--deep); }
 .inbox-reply-foot { display: flex; justify-content: space-between; align-items: center; gap: 1em; flex-wrap: wrap; }
 .admin-top-actions b { color: var(--ink); }
 @media (max-width: 1000px) { .inbox { grid-template-columns: 1fr; } .inbox-list { max-height: 240px; border-right: 0; border-bottom: 1px solid var(--line); } }
+
+/* =========================================================
+   Habillage commun « page d'accueil » : en-tête sombre, fond crème, pied de page sombre,
+   titres en police géométrique (League Spartan si installée, sinon TeX Gyre Adventor fournie).
+   ========================================================= */
+@font-face { font-family: "AgriNoVa Display"; src: url("../fonts/TeXGyreAdventor-Bold.woff") format("woff"); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "AgriNoVa Display"; src: url("../fonts/TeXGyreAdventor-Regular.woff") format("woff"); font-weight: 400 500; font-display: swap; }
+body.front, body.landing { --font-title: "League Spartan", "AgriNoVa Display", "Inter Display", system-ui, sans-serif; }
+body.front { background: var(--cream); }
+body.front .fo-hero { background: #EAE5D9; }
+body.front .fo-hero-green { background: #E3EEE6; }
+body.front .fo-hero-dark { background-color: var(--night); }
+body.front .fo-hero:first-child, body.front .container > .fo-hero:first-of-type { margin-top: -2em; }
+
+.site-head { position: relative; z-index: 5; color: #EAF2EE; }
+.site-head-solid { background: var(--night); border-bottom: 1px solid rgba(234, 242, 238, .08); }
+.site-head-in { max-width: 1320px; margin: 0 auto; padding: 18px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 36px; }
+.site-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #EAF2EE; font-family: var(--font-title); font-weight: 800; font-size: 24px; letter-spacing: -.02em; }
+.site-brand:hover { color: #fff; }
+.site-brand-mark { width: 40px; height: 40px; border-radius: 13px; background: var(--mint); color: var(--night); display: grid; place-items: center; box-shadow: 0 0 30px rgba(134, 227, 206, .45); }
+.site-brand-mark svg { width: 21px; height: 21px; }
+.site-nav { flex: 1 1 420px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; font-size: 15px; font-weight: 500; }
+.site-nav a { color: #C9D6CF; text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+.site-nav a:hover { color: #fff; }
+.site-nav a.current { color: #fff; border-bottom-color: var(--mint); }
+.site-actions { display: flex; align-items: center; gap: 10px; }
+.site-actions form { margin: 0; }
+.site-link { color: #EAF2EE; text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px; }
+.site-link:hover { color: var(--mint); }
+.site-cta { text-decoration: none; background: rgba(234, 242, 238, .08); border: 1px solid rgba(234, 242, 238, .2); color: #EAF2EE; font-weight: 600; font-size: 15px; padding: 11px 22px; border-radius: 999px; }
+.site-cta:hover { background: var(--mint); border-color: var(--mint); color: var(--night); }
+.site-icon { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(234, 242, 238, .18); background: rgba(234, 242, 238, .06); color: #EAF2EE; cursor: pointer; }
+.site-icon:hover { background: rgba(234, 242, 238, .14); color: #fff; }
+.site-icon svg { width: 19px; height: 19px; }
+.site-badge { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--mint); color: var(--night); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.site-who { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px; border: 1px solid rgba(234, 242, 238, .18); background: rgba(234, 242, 238, .06); color: #EAF2EE; text-decoration: none; font-weight: 600; font-size: 14px; line-height: 1.2; }
+.site-who:hover, .site-who.current { background: rgba(134, 227, 206, .14); border-color: rgba(134, 227, 206, .5); color: #fff; }
+.site-who small { display: block; font-weight: 500; font-size: 11.5px; color: var(--mint); }
+.site-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: var(--night); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+
+.site-foot { background: #040C08; color: #8FA399; border-top: 1px solid rgba(234, 242, 238, .08); }
+.site-foot-in { max-width: 1320px; margin: 0 auto; padding: 72px 32px 36px; display: flex; flex-direction: column; gap: 56px; }
+.site-foot-cols { display: flex; flex-wrap: wrap; gap: 44px; justify-content: space-between; }
+.site-foot-about { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
+.site-foot-about p { margin: 0; font-size: 15px; line-height: 1.65; }
+.site-foot-brand { font-family: var(--font-title); font-weight: 800; font-size: 32px; color: #F4F8F6; }
+.site-foot nav { display: flex; flex-direction: column; gap: 11px; font-size: 15px; }
+.site-foot nav span { color: #F4F8F6; font-weight: 600; margin-bottom: 4px; }
+.site-foot nav a { color: #8FA399; text-decoration: none; align-self: flex-start; }
+.site-foot nav a:hover { color: var(--mint); }
+.site-foot-giant { margin: 0; font-family: var(--font-title); font-weight: 800; font-size: clamp(80px, 15vw, 230px); line-height: .8; letter-spacing: -.04em; color: #0E1F17; text-align: center; }
+.site-foot-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 26px; border-top: 1px solid rgba(234, 242, 238, .08); font-size: 13px; }
+@media (max-width: 900px) { .site-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; } .site-who > span:last-child { display: none; } }
+body.front .container { max-width: 1320px; padding-left: 32px; padding-right: 32px; }

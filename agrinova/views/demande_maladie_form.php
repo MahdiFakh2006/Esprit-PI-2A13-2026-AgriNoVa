@@ -8,7 +8,7 @@ $title = $isEdit ? 'Modifier ma demande' : 'Proposer une maladie';
 $formAction = $isEdit ? 'index.php?action=demande_maladie_edit&id=' . $editDemande->getId() : 'index.php?action=demande_maladie_new';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <p class="fo-crumb"><a href="index.php?action=diagnostic">Diagnostic IA</a> / <a href="index.php?action=mes_demandes_maladie">Mes demandes</a> / <?= e($title) ?></p>
 <h1 class="fo-title diag-title"><?= e($title) ?></h1>

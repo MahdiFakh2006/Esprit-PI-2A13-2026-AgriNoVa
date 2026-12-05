@@ -99,3 +99,12 @@
 .m3-tabs { display: inline-flex; gap: .25em; padding: .25em; margin-bottom: 1.2em; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 .m3-tabs a { padding: .4em .95em; border: 0; border-radius: 9px; text-decoration: none; color: var(--text-2); font-weight: 600; font-size: .88rem; }
 .m3-tabs a.active { background: var(--deep); color: #fff; }
+
+/* Demandes d'ajout de maladie (M3) */
+.dm-head { margin-top: 0; }
+.dm-en_attente { background: var(--amber-soft); color: var(--amber); border: 0; }
+.dm-acceptee { background: var(--mint-soft); color: var(--deep); border: 0; }
+.dm-refusee { background: var(--red-soft); color: var(--red); border: 0; }
+.dm-form { margin: 0 0 1em; padding-top: 1em; border-top: 1px solid var(--line-2); }
+.dm-form h3 { margin: 0 0 .7em; font-size: .95rem; }
+.diag-propose { margin: .8em 0 0; font-size: .88rem; }

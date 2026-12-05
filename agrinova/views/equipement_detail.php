@@ -8,7 +8,7 @@ $m4Tab = 'catalogue';
 $isAgriculteur = AuthController::hasRole('agriculteur');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="hero">
     <h1><?= e($equipement->getNom()) ?></h1>

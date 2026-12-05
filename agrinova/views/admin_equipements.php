@@ -9,7 +9,7 @@ $query = ['action' => 'admin_equipements', 'q' => $result['q'], 'type' => $resul
 $parc = $stats['parc'];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="l-kpis">
     <article class="kpi"><p>Équipements</p><strong><?= e($parc['total']) ?></strong></article>

@@ -8,7 +8,7 @@ $m4Tab = 'catalogue';
 $query = ['action' => 'equipements', 'q' => $result['q'], 'type' => $result['type'], 'etat' => $result['etat'], 'sort' => $result['sort']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <?php $simu = array_slice(array_values(array_filter($result['equipements'], fn ($eq) => $eq->getEtat() === 'disponible')), 0, 5); ?>
 <section class="fo-hero fo-hero-dark">
@@ -50,7 +50,7 @@ ob_start();
         <?php endif; ?>
     </div>
 </section>
-<script src="assets/js/simulateur.js" defer></script>
+<script src="<?= asset('assets/js/simulateur.js') ?>" defer></script>
 
 <div class="fo-section-head">
     <div>

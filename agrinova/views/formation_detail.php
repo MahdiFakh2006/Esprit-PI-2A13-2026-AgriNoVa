@@ -9,7 +9,7 @@ $ts = strtotime($formation->getDateFormation());
 $ouverte = $formation->getStatut() === 'validee' && !$formation->isPassee();
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <p><a href="index.php?action=formations">← Toutes les formations</a></p>
 

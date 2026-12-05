@@ -46,6 +46,7 @@ require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/UserController.php';
 require_once __DIR__ . '/controllers/MaladieController.php';
 require_once __DIR__ . '/controllers/AnalyseController.php';
+require_once __DIR__ . '/controllers/DemandeMaladieController.php';   // M3 : demandes d'ajout de maladie
 require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
@@ -64,6 +65,7 @@ $authController = new AuthController();
 $userController = new UserController($authController);
 $maladieController = new MaladieController();
 $analyseController = new AnalyseController($maladieController);
+$demandeMaladieController = new DemandeMaladieController();
 $biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
@@ -90,15 +92,12 @@ switch ($action) {
 
     // ---------- Accueil : redirection selon l'état de connexion ----------
     case 'home':
-        header('Location: index.php?action=' . (AuthController::isAuthenticated() ? AuthController::homeAction() : 'accueil'));
+        header('Location: index.php?action=' . (AuthController::currentRole() === 'admin' ? 'admin' : 'accueil'));
         exit;
 
     // ---------- Page d'accueil publique (visiteur) ----------
     case 'accueil':
-        if (AuthController::isAuthenticated()) {
-            header('Location: index.php?action=' . AuthController::homeAction());
-            exit;
-        }
+        // Page d'accueil du site, pour les visiteurs comme pour les comptes connectés
         $prochaines = array_slice($formationController->calendrier([])['formations'], 0, 3);   // vraies formations (M6)
         require __DIR__ . '/views/accueil.php';
         break;
@@ -134,6 +133,7 @@ switch ($action) {
         if ($isPost) {
             $errors = $authController->login($_POST);
             if (!$errors) {
+                AuthController::flash('success', 'Bienvenue ' . ($_SESSION['user_name'] ?? '') . ' : vous êtes connecté(e).');
                 header('Location: index.php?action=' . AuthController::homeAction());
                 exit;
             }
@@ -442,6 +442,62 @@ switch ($action) {
         require __DIR__ . '/views/resultat_analyse.php';
         break;
 
+    // ---------- FRONT OFFICE : demandes d'ajout de maladie (agriculteur) ----------
+    case 'mes_demandes_maladie':
+        AuthController::requireRole('agriculteur');
+        $demandes = $demandeMaladieController->mesDemandes(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_demandes_maladie.php';
+        break;
+
+    case 'demande_maladie_new':
+    case 'demande_maladie_edit':
+        AuthController::requireRole('agriculteur');
+        $uid = AuthController::currentUserId();
+        $editDemande = null;
+        if ($action === 'demande_maladie_edit') {
+            $editDemande = $demandeMaladieController->findForOwner((int) ($_GET['id'] ?? 0), $uid);
+            if ($editDemande === null || !$editDemande->isModifiable()) {
+                AuthController::flash('error', $editDemande ? 'Cette demande a déjà été traitée.' : 'Demande introuvable.');
+                header('Location: index.php?action=mes_demandes_maladie');
+                exit;
+            }
+        }
+        $errors = [];
+        // Proposition depuis une analyse : culture et photo reprises de l'analyse
+        $analyseOrigine = null;
+        if (!$editDemande && isset($_GET['analyse'])) {
+            $analyseOrigine = $analyseController->findForOwner((int) $_GET['analyse'], $uid);
+        }
+        $old = $editDemande ? [
+            'nom' => $editDemande->getNom(), 'culture' => $editDemande->getCulture(),
+            'symptomes' => $editDemande->getSymptomes(), 'couleur_symptome' => (string) $editDemande->getCouleurSymptome(),
+        ] : ['culture' => $analyseOrigine ? $analyseOrigine->getCulture() : '', 'id_analyse' => $analyseOrigine ? (string) $analyseOrigine->getId() : ''];
+        if ($isPost) {
+            $errors = $editDemande
+                ? $demandeMaladieController->update($editDemande->getId(), $_POST, $uid)
+                : $demandeMaladieController->create($_POST, $uid);
+            if (!$errors) {
+                AuthController::flash('success', $editDemande ? 'Demande modifiée.' : 'Demande envoyée : l’administrateur va l’examiner.');
+                header('Location: index.php?action=mes_demandes_maladie');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/demande_maladie_form.php';
+        break;
+
+    case 'demande_maladie_delete':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $demandeMaladieController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Demande supprimée.');
+        header('Location: index.php?action=mes_demandes_maladie');
+        exit;
+
     case 'mes_analyses':
         AuthController::requireRole('agriculteur');
         $analyses = $analyseController->mesAnalyses(AuthController::currentUserId());
@@ -510,6 +566,52 @@ switch ($action) {
         exit;
 
     // ---------- BACK OFFICE : analyses et statistiques ----------
+    // ---------- BACK OFFICE : demandes d'ajout de maladie ----------
+    case 'admin_demandes_maladie':
+    case 'admin_demande_accepter':
+    case 'admin_demande_refuser':
+        AuthController::requireRole('admin');
+        $errors = [];
+        $old = [];
+        if ($action !== 'admin_demandes_maladie') {
+            if (!$isPost) {
+                http_response_code(405);
+                exit('Méthode non autorisée.');
+            }
+            $idDemande = (int) ($_POST['id'] ?? 0);
+            $errors = $action === 'admin_demande_accepter'
+                ? $demandeMaladieController->accepter($idDemande, $_POST)
+                : $demandeMaladieController->refuser($idDemande, $_POST);
+            if (!$errors) {
+                AuthController::flash('success', $action === 'admin_demande_accepter'
+                    ? 'Demande acceptée : la maladie est ajoutée au catalogue et reconnue par le diagnostic.'
+                    : 'Demande refusée : l’agriculteur verra votre motif.');
+                header('Location: index.php?action=admin_demandes_maladie');
+                exit;
+            }
+            if (isset($errors['global'])) {
+                AuthController::flash('error', $errors['global']);
+            }
+            $_GET['voir'] = $idDemande;
+            $old = $_POST;
+        }
+        $result = $demandeMaladieController->search($_GET);
+        $detail = isset($_GET['voir']) ? $demandeMaladieController->find((int) $_GET['voir']) : ($result['demandes'][0] ?? null);
+        $nbEnAttente = $demandeMaladieController->countEnAttente();
+        require __DIR__ . '/views/admin_demandes_maladie.php';
+        break;
+
+    case 'admin_demande_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $demandeMaladieController->delete((int) ($_POST['id'] ?? 0), $_POST, null);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Demande supprimée.');
+        header('Location: index.php?action=admin_demandes_maladie');
+        exit;
+
     case 'admin_analyses':
         AuthController::requireRole('admin');
         $result = $analyseController->search($_GET);
@@ -802,6 +904,11 @@ switch ($action) {
     // ---------- FRONT OFFICE : catalogue, fiche produit, comparaison (agriculteur, vendeur) ----------
     case 'catalogue':
         AuthController::requireRole('agriculteur', 'vendeur');
+        // Recherche « Louer » de la page d'accueil : catalogue des équipements à louer
+        if (($_GET['mode'] ?? '') === 'location') {
+            header('Location: index.php?action=equipements&q=' . rawurlencode((string) ($_GET['q'] ?? '')));
+            exit;
+        }
         $result = $produitController->search($_GET, null, ProduitController::PER_PAGE_CATALOGUE);
         $categories = $categorieController->all();
         $canBuy = AuthController::hasRole('agriculteur');

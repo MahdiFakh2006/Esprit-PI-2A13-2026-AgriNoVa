@@ -1,8 +1,3 @@
-/* Titres de la page d'accueil : « League Spartan » (police de la maquette) si elle est installée sur l'ordinateur,
-   sinon TeX Gyre Adventor, géométrique et très proche, fournie avec le projet (la CSP interdit Google Fonts). */
-@font-face { font-family: "AgriNoVa Display"; src: url("../fonts/TeXGyreAdventor-Bold.woff") format("woff"); font-weight: 600 900; font-display: swap; }
-@font-face { font-family: "AgriNoVa Display"; src: url("../fonts/TeXGyreAdventor-Regular.woff") format("woff"); font-weight: 400 500; font-display: swap; }
-body.landing { --font-title: "League Spartan", "AgriNoVa Display", "Inter Display", system-ui, sans-serif; }
 
 /* =========================================================
    AgriNoVa — page d'accueil publique (visiteurs)
@@ -50,4 +45,4 @@ input,select,button{font-family:inherit}
 .sr:checked + .mode { background: #EAF2EE; color: #06120D; }
 .sr:focus-visible + .mode { outline: 2px solid #86E3CE; outline-offset: 2px; }
 .landing input::placeholder { color: #8FA399; }
-.landing-flash { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 50; min-width: 320px; }
+.landing-flash { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 50; min-width: 320px; }

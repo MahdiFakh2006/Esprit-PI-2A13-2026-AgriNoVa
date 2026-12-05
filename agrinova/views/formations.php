@@ -10,7 +10,7 @@ $mois = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août',
 $prochaine = $result['formations'][0] ?? null;
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <section class="fo-hero fo-hero-green">
     <div class="fo-hero-in">

@@ -9,7 +9,7 @@ $m3Tab = 'maladies';
 $query = ['action' => 'admin_maladies', 'q' => $result['q'], 'culture' => $result['culture'], 'sort' => $result['sort']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 <?php require __DIR__ . '/_m3_tabs.php'; ?>
 
 <div class="toolbar">
