@@ -6,7 +6,7 @@
 $title = 'Mes analyses';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <section class="panel">
     <div class="panel-head">

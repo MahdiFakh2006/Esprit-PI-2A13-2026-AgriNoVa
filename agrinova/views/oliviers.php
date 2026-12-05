@@ -7,7 +7,7 @@ $title = 'Adopte un olivier';
 $peutParrainer = AuthController::hasRole('parrain', 'admin');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/oliviers.css">
+<link rel="stylesheet" href="<?= asset('assets/css/oliviers.css') ?>">
 
 <section class="ol-hero">
     <div class="ol-hero-text">
@@ -41,7 +41,7 @@ ob_start();
         <?php foreach ($arbres as $a): ?>
             <article class="ol-card">
                 <div class="ol-pic" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="17" rx="13" ry="10"/><path d="M24 27v15M17 42h14"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="17" rx="13" ry="10"/><path d="M24 27v15M17 42h14"/></svg>
                 </div>
                 <div class="ol-body">
                     <p class="ol-tags"><span><?= e($a['region']) ?></span><span><?= (int) $a['age_ans'] ?> ans</span></p>

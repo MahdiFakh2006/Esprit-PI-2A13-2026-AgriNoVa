@@ -10,7 +10,7 @@ $formAction = $isEdit ? 'index.php?action=formation_modifier&id=' . $editFormati
 $supportActuel = $isEdit ? $editFormation->getSupportCours() : null;
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <section class="panel form-panel f-form">
     <h2><?= e($title) ?></h2>

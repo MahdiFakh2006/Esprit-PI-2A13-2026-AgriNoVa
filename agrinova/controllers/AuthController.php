@@ -86,7 +86,8 @@ class AuthController
     /** Espace d'arrivée selon le rôle : Back Office pour l'admin, Front Office pour les autres. */
     public static function homeAction(): string
     {
-        return self::currentRole() === 'admin' ? 'admin' : 'dashboard';
+        // Admin : Back Office ; autres comptes : page d'accueil du site (en-tête « connecté »)
+        return self::currentRole() === 'admin' ? 'admin' : 'accueil';
     }
 
     /**

@@ -5,11 +5,11 @@
  * Les photos sont des fichiers locaux (la CSP interdit les images externes) : assets/img/accueil/slide-1.jpg … slide-5.jpg.
  * Si une photo manque, la diapositive garde un fond dégradé. Animations : assets/js/accueil-slider.js.
  */
-$fleche = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
+$fleche = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
 $icone = [
-    'drone'   => '<svg viewBox="0 0 24 24" fill="none" stroke="#86E3CE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><rect x="8" y="9" width="8" height="6" rx="2"/><path d="M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2"/></svg>',
+    'drone'   => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86E3CE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><rect x="8" y="9" width="8" height="6" rx="2"/><path d="M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2"/></svg>',
     'leaf'    => '<svg width="70" height="70" viewBox="0 0 24 24" fill="none" stroke="#86E3CE" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/><circle cx="11" cy="13" r="1.3" fill="#F08A6B" stroke="none"/><circle cx="14.5" cy="9.5" r="0.9" fill="#F08A6B" stroke="none"/></svg>',
-    'tractor' => '<svg viewBox="0 0 24 24" fill="none" stroke="#86E3CE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="17" r="3.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.5 17h5M3.5 15V9h6l2 5h6.5v2.5M9.5 9V5h3"/></svg>',
+    'tractor' => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#86E3CE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="17" r="3.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.5 17h5M3.5 15V9h6l2 5h6.5v2.5M9.5 9V5h3"/></svg>',
 ];
 $cartes = [
     'spray' => '<div class="hs-card-head"><span>Mission en cours</span><span class="hs-chip"><i></i>En direct</span></div>
@@ -20,7 +20,7 @@ $cartes = [
         <div class="hs-card-row"><div><p class="hs-card-title">Œil de paon</p><p class="hs-card-sub">Olivier · Chemlali</p></div><span class="hs-big">87 %</span></div>
         <div class="hs-track" style="--v:87%"><b></b></div>',
     'soil' => '<div class="hs-card-head"><span>Humidité du sol</span><span class="hs-chip"><i></i>Capteur 04</span></div>
-        <div class="hs-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="rgba(234,242,238,0.1)" stroke-width="10"/><circle class="v" cx="60" cy="60" r="48" fill="none" stroke="#86E3CE" stroke-width="10" stroke-linecap="round" style="--off:96"/></svg><b>68 %</b></div>
+        <div class="hs-ring"><svg width="20" height="20" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="rgba(234,242,238,0.1)" stroke-width="10"/><circle class="v" cx="60" cy="60" r="48" fill="none" stroke="#86E3CE" stroke-width="10" stroke-linecap="round" style="--off:96"/></svg><b>68 %</b></div>
         <p class="hs-note hs-center">Niveau <b class="hs-mint">optimal</b> · mis à jour il y a 2 min</p>',
     'water' => '<div class="hs-card-head"><span>Arrosage · 7 derniers jours</span></div>
         <div class="hs-bars" aria-hidden="true">' . implode('', array_map(fn ($h, $k) => '<span style="--h:' . $h . '%;--d:' . (1000 + $k * 90) . 'ms"></span>', [46, 62, 38, 70, 52, 34, 58], array_keys([46, 62, 38, 70, 52, 34, 58]))) . '</div>
@@ -98,8 +98,8 @@ $services = ['Capteurs connectés', 'Drones agricoles', 'Diagnostic IA', 'Locati
                 <?php endforeach; ?>
             </div>
             <div class="hs-arrows">
-                <button class="hs-arrow hs-prev" id="hs-prev" type="button" aria-label="Solution précédente"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14H4M12 6l-8 8 8 8"/></svg></button>
-                <button class="hs-arrow hs-next" id="hs-next" type="button" aria-label="Solution suivante"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h20M16 6l8 8-8 8"/></svg></button>
+                <button class="hs-arrow hs-prev" id="hs-prev" type="button" aria-label="Solution précédente"><svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14H4M12 6l-8 8 8 8"/></svg></button>
+                <button class="hs-arrow hs-next" id="hs-next" type="button" aria-label="Solution suivante"><svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h20M16 6l8 8-8 8"/></svg></button>
             </div>
         </div>
         <div class="hs-marquee" aria-hidden="true"><div>
@@ -107,4 +107,4 @@ $services = ['Capteurs connectés', 'Drones agricoles', 'Diagnostic IA', 'Locati
         </div></div>
     </div>
 </section>
-<script src="assets/js/accueil-slider.js" defer></script>
+<script src="<?= asset('assets/js/accueil-slider.js') ?>" defer></script>

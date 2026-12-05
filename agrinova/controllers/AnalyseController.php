@@ -18,7 +18,7 @@ class AnalyseController
     public const MAX_SIZE        = 5 * 1024 * 1024;   // 5 Mo
     public const MAX_PAR_JOUR    = 10;                // anti-abus : analyses par agriculteur et par jour
     public const SEUIL_CONFIANCE = 60;                // en dessous : on conseille un expert (support M5)
-    private const MIN_FEUILLE    = 10;                // % minimum de l'image occupé par la feuille
+    private const MIN_FEUILLE    = 5;                 // % minimum de l'image occupé par la feuille
     private const UPLOAD_DIR     = __DIR__ . '/../uploads/analyses/';
     private const TYPES          = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
     public const PER_PAGE        = 10;
@@ -179,8 +179,16 @@ class AnalyseController
             return [['global' => 'Impossible d’enregistrer l’image sur le serveur.'], 0];
         }
 
+        if (!extension_loaded('gd')) {
+            @unlink($chemin);
+            return [['global' => 'Analyse impossible : l’extension PHP « gd » n’est pas activée (php.ini : retirez le ; devant extension=gd, puis redémarrez Apache).'], 0];
+        }
         $mesures = self::analyserImage($chemin);
-        if ($mesures === null || $mesures['feuille'] < self::MIN_FEUILLE) {
+        if ($mesures === null) {
+            @unlink($chemin);
+            return [['image' => 'Image illisible : enregistrez-la en JPG ou PNG et réessayez.'], 0];
+        }
+        if ($mesures['feuille'] < self::MIN_FEUILLE) {
             @unlink($chemin);
             return [['image' => 'Aucune feuille détectée : photographiez une seule feuille, en gros plan, sur un fond uni.'], 0];
         }
@@ -328,6 +336,9 @@ class AnalyseController
         }
         if ($hue >= 42 && $hue < 70 && $s > 0.30 && $v > 0.40) {
             return 'jaune';
+        }
+        if ($hue >= 60 && $hue <= 170 && $s > 0.08 && $v >= 0.25 && $v <= 0.85) {
+            return 'sain';   // vert grisé / argenté (feuille d'olivier)
         }
         if (($hue < 42 || $hue >= 330) && $s > 0.20 && $v <= 0.80) {
             return 'brun';

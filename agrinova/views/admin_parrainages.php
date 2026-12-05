@@ -13,7 +13,7 @@ $revenus = array_sum(array_map(fn ($r) => (float) $r['total'], $statsRegions));
 $maxRegion = max(1, ...array_map(fn ($r) => (float) $r['total'], $statsRegions ?: [['total' => 1]]));
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/oliviers.css">
+<link rel="stylesheet" href="<?= asset('assets/css/oliviers.css') ?>">
 
 <section class="kpis">
     <article class="kpi"><p>Parrainages actifs</p><strong><?= count($actifs) ?></strong></article>
@@ -27,7 +27,7 @@ ob_start();
     <div class="ol-pending">
         <?php foreach ($arbresAttente as $a): ?>
             <article class="panel ol-pending-card">
-                <div class="ol-pic" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="17" rx="13" ry="10"/><path d="M24 27v15M17 42h14"/></svg></div>
+                <div class="ol-pic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="17" rx="13" ry="10"/><path d="M24 27v15M17 42h14"/></svg></div>
                 <h3>Olivier <?= e($a['variete']) ?></h3>
                 <p class="muted"><?= e($a['region']) ?> · <?= (int) $a['age_ans'] ?> ans · <?= e(money($a['prix_annuel'])) ?> / an</p>
                 <div class="ol-pending-actions">

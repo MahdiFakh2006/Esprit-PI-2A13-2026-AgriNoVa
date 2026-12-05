@@ -13,7 +13,7 @@ $tauxSaines = $stats['total'] ? round(100 * $stats['saines'] / $stats['total']) 
 $maxTop = max(1, ...array_map(fn($r) => (int) $r['nb'], $stats['top'] ?: [['nb' => 1]]));
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 <?php require __DIR__ . '/_m3_tabs.php'; ?>
 
 <section class="kpis">

@@ -8,7 +8,7 @@ $m4Tab = 'mes_equipements';
 $query = ['action' => 'mes_equipements', 'q' => $result['q'], 'type' => $result['type'], 'etat' => $result['etat'], 'sort' => $result['sort']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="hero">
     <h1>Mes équipements</h1>

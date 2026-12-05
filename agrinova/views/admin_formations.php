@@ -12,7 +12,7 @@ $query = ['action' => 'admin_formations', 'q' => $result['q'], 'theme' => $resul
 $maxTheme = max(1, ...array_map(fn($t) => (int) $t['nb'], $stats['themes'] ?: [['nb' => 1]]));
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <section class="kpis">
     <article class="kpi"><p>Formations validées</p><strong><?= e($stats['validees']) ?></strong></article>

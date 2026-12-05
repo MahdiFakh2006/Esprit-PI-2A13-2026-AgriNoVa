@@ -54,7 +54,7 @@ foreach (array_slice(preg_split('/\s+/', trim($siteNom)) ?: [], 0, 2) as $mot) {
 <header class="site-head <?= e($siteHeadClass ?? '') ?>">
     <div class="site-head-in">
         <a class="site-brand" href="index.php?action=accueil">
-            <span class="site-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+            <span class="site-brand-mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
             <span>AgriNoVa</span>
         </a>
         <nav class="site-nav" aria-label="Navigation principale">
@@ -66,7 +66,7 @@ foreach (array_slice(preg_split('/\s+/', trim($siteNom)) ?: [], 0, 2) as $mot) {
             <?php if ($siteConnecte): ?>
                 <?php if ($siteRole === 'agriculteur'): $nbPanier = CommandeController::cartCount(); ?>
                     <a class="site-icon" href="index.php?action=panier" aria-label="Panier, <?= e($nbPanier) ?> article(s)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/></svg>
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/></svg>
                         <?php if ($nbPanier > 0): ?><span class="site-badge"><?= e($nbPanier) ?></span><?php endif; ?>
                     </a>
                 <?php endif; ?>
@@ -77,7 +77,7 @@ foreach (array_slice(preg_split('/\s+/', trim($siteNom)) ?: [], 0, 2) as $mot) {
                 <form method="post" action="index.php?action=logout">
                     <input type="hidden" name="csrf_token" value="<?= e(AuthController::getCsrfToken()) ?>">
                     <button type="submit" class="site-icon" aria-label="Se déconnecter" title="Se déconnecter">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
                     </button>
                 </form>
             <?php else: ?>

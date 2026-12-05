@@ -15,7 +15,7 @@ $listAction = $isAdmin ? 'admin_equipements' : 'mes_equipements';
 $formAction = 'index.php?action=' . $base . ($isEdit ? '_edit&id=' . $editEquipement->getId() : '_create');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <?php if (!$isAdmin): // Front Office : titre + onglets au-dessus du formulaire ?>
     <section class="hero"><h1><?= e($title) ?></h1></section>

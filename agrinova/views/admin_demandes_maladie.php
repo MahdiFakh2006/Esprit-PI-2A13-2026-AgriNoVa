@@ -11,7 +11,7 @@ $topActions = '<a class="btn" href="index.php?action=admin_maladies">Catalogue d
 $query = ['action' => 'admin_demandes_maladie', 'statut' => $result['statut']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 <?php require __DIR__ . '/_m3_tabs.php'; ?>
 
 <nav class="bo-chips" aria-label="Statut">

@@ -50,3 +50,10 @@ Aucun JavaScript ajouté : la CSP bloque les scripts en ligne, les effets sont e
 Les composants communs (bandeaux `fo-hero`, frise `steps4`, colonnes `bo-split`, puces `bo-chips`)
 sont à la fin de `assets/css/style.css`. Le Back Office accepte `$subtitle` (sous le titre) et
 `$topActions` (boutons en haut à droite) dans chaque vue.
+
+## Un seul habillage pour tout le site
+La page d'accueil (`views/accueil.php`) est ouverte à tous : visiteur ou compte connecté. Son en-tête
+(`views/_site_header.php`) et son pied de page (`views/_site_footer.php`) sont repris par `views/layout.php`,
+donc par toutes les pages des modules : menu des modules selon le rôle, panier, « Connecté · rôle », déconnexion.
+Après la connexion, un agriculteur, un vendeur ou un parrain arrive sur la page d'accueil ; l'administrateur sur le Back Office.
+Les liens de l'accueil passent par `lienModule()` (`config/helpers.php`) : inscription pour un visiteur, page du module pour un connecté.

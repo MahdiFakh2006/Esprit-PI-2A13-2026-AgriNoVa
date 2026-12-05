@@ -25,7 +25,7 @@ $icones = [
     'm6'         => '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
     'm7'         => '<path d="M12 22v-8"/><path d="M12 14c-4 0-7-2.5-7-6a7 7 0 0 1 14 0c0 3.5-3 6-7 6Z"/>',
 ];
-$icone = static fn(string $cle): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icones[$cle] . '</svg>';
+$icone = static fn(string $cle): string => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $icones[$cle] . '</svg>';
 $lien = static function (string $cle, string $href, string $label, ?string $icon = null, ?bool $estActif = null) use ($active, $icone): string {
     $actif = $estActif ?? ($active === $cle);
     $classe = $href === '#' ? 'soon' : ($actif ? 'active' : '');
@@ -44,8 +44,8 @@ foreach (array_slice(preg_split('/\s+/', trim($nom)) ?: [], 0, 2) as $mot) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ?? 'Back Office') ?> · Back Office AgriNoVa</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script src="assets/js/validation.js" defer></script>
+    <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>">
+    <script src="<?= asset('assets/js/validation.js') ?>" defer></script>
 </head>
 <body class="admin">
 <aside class="sidebar">
@@ -82,7 +82,7 @@ foreach (array_slice(preg_split('/\s+/', trim($nom)) ?: [], 0, 2) as $mot) {
         <form method="post" action="index.php?action=logout">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <button type="submit" class="btn" aria-label="Se déconnecter" title="Se déconnecter">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
             </button>
         </form>
     </div>

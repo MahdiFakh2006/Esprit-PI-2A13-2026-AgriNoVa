@@ -21,7 +21,7 @@ foreach ($planning as $r) {
 $query = ['action' => 'admin_reservations', 'q' => $result['q'], 'statut' => $result['statut']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="kpis">
     <article class="kpi"><p>Taux d’occupation · <?= (int) $parc['fenetre'] ?> derniers jours</p><strong><?= e($tauxMoyen) ?> %</strong></article>

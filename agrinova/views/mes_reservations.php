@@ -8,7 +8,7 @@ $m4Tab = 'mes_reservations';
 $query = ['action' => 'mes_reservations', 'q' => $result['q'], 'statut' => $result['statut']];
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="hero">
     <h1>Mes réservations</h1>

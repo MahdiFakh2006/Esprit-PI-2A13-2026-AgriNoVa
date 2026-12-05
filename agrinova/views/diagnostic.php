@@ -6,7 +6,7 @@
 $title = 'Diagnostic IA';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <p class="fo-crumb"><a href="index.php?action=dashboard">Accueil</a> / Diagnostic IA</p>
 <h1 class="fo-title diag-title">Diagnostic de vos cultures</h1>
@@ -33,7 +33,7 @@ ob_start();
             <div class="field">
                 <span class="diag-label">Photo de la feuille</span>
                 <label for="image" class="diag-drop">
-                    <span class="diag-drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+                    <span class="diag-drop-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
                     <b>Choisissez une photo de la feuille</b>
                     <small>JPG ou PNG · 5 Mo maximum · feuille bien éclairée, en gros plan</small>
                     <input type="file" id="image" name="image" accept="image/jpeg,image/png" class="<?= invalid($errors, 'image') ?>" data-rules="required">
@@ -44,6 +44,7 @@ ob_start();
             <p class="diag-note">Le résultat est indicatif et ne remplace pas l’avis d’un agronome. Limite : <?= (int) AnalyseController::MAX_PAR_JOUR ?> analyses par jour.</p>
             <button type="submit" class="btn btn-dark btn-block">Analyser la photo</button>
         </form>
+        <p class="diag-propose">Une maladie absente du catalogue ? <a href="index.php?action=demande_maladie_new">Proposez-la</a> · <a href="index.php?action=mes_demandes_maladie">Mes demandes</a></p>
     </section>
 
     <section class="diag-last" aria-label="Résultat de la dernière analyse">
@@ -125,7 +126,7 @@ ob_start();
     <?php endif; ?>
 </section>
 
-<script src="assets/js/diagnostic.js" defer></script>
+<script src="<?= asset('assets/js/diagnostic.js') ?>" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';
