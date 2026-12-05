@@ -112,6 +112,7 @@ class ParrainageController
 
         $parrainages = $this->parrainageModel->findAllWithArbre();
         $statsRegions = $this->parrainageModel->getStatsParRegion();
+        $arbresAttente = array_values(array_filter($this->arbreModel->findAll(), fn ($a) => $a['statut'] === 'en_attente'));
         $csrfToken = AuthController::getCsrfToken();
 
         require __DIR__ . '/../views/admin_parrainages.php';

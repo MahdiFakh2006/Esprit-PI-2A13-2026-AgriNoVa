@@ -1,24 +1,24 @@
 /* Module 6 · Formations agricoles */
 .f-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
-.f-card { display: flex; flex-direction: column; gap: .4em; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1.1em; }
+.f-card { display: flex; flex-direction: column; gap: .4em; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1em; }
 .f-card h3 { margin: 0; font-size: 1.05rem; }
 .f-card .f-meta { color: var(--muted); font-size: .9rem; margin: 0; }
 .f-card .f-actions { margin-top: auto; display: flex; gap: .4em; flex-wrap: wrap; align-items: center; }
-.f-date { display: inline-flex; flex-direction: column; align-items: center; min-width: 3.4em; padding: .3em .5em; border: 2px solid var(--ink); border-radius: 10px; background: #fff; line-height: 1.1; }
+.f-date { display: inline-flex; flex-direction: column; align-items: center; min-width: 3.4em; padding: .3em .5em; border: 1px solid var(--line); border-radius: 10px; background: #fff; line-height: 1.1; }
 .f-date b { font-size: 1.3rem; }
 .f-date small { text-transform: uppercase; font-size: .7rem; font-weight: 700; }
 .f-head { display: flex; gap: .7em; align-items: center; }
 
-.f-theme { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; background: var(--mint-soft, #DDF5EC); border: 1.5px solid var(--ink); }
+.f-theme { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; background: var(--mint-soft, #DDF5EC); border: 0; }
 .f-places { font-weight: 700; }
 .f-places-low { color: var(--red); }
 .f-gauge { height: 8px; background: #ECE8E1; border-radius: 999px; overflow: hidden; }
 .f-gauge span { display: block; height: 100%; background: var(--mint); }
 
 .f-status { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1em .6em; border-radius: 999px; }
-.f-status-en_attente, .f-status-inscrit { background: #FFE7A8; }
-.f-status-validee, .f-status-present { background: #CDEFD9; }
-.f-status-annulee, .f-status-annule, .f-status-absent { background: #F6D5D5; }
+.f-status-en_attente, .f-status-inscrit { background: var(--amber-soft); }
+.f-status-validee, .f-status-present { background: var(--mint-soft); }
+.f-status-annulee, .f-status-annule, .f-status-absent { background: var(--red-soft); }
 
 .f-ok { color: var(--green); font-weight: 700; }
 .f-stars { color: #D9A400; letter-spacing: 1px; white-space: nowrap; }
@@ -32,7 +32,7 @@
 
 /* Champs date et nombre : même apparence que les autres champs du site */
 .f-form input[type=datetime-local], .f-form input[type=number] {
-    width: 100%; padding: .65em .9em; border: 2px solid var(--line); border-radius: 10px;
+    width: 100%; padding: .65em .9em; border: 1px solid var(--line); border-radius: 10px;
     background: #fff; font: inherit; color: var(--ink);
 }
 
@@ -40,3 +40,59 @@
 .f-table .f-status, .f-table .f-stars, .f-table td:nth-child(2) { white-space: nowrap; }
 .f-table .actions { white-space: normal; min-width: 150px; }
 .f-table .actions > * { display: inline-block; margin: .15em 0 .15em .2em; }
+
+/* Charte « AgriNoVa Pro » */
+.f-card:hover { border-color: #B9CBBF; box-shadow: var(--shadow); }
+.f-date { border-color: var(--line); }
+.f-date b { font-family: var(--font-title); color: var(--deep); }
+.f-theme { color: var(--deep); }
+.f-gauge span { background: var(--deep); }
+.f-status-validee, .f-status-present { color: var(--deep); }
+.f-status-en_attente, .f-status-inscrit { color: var(--amber); }
+.f-status-annulee, .f-status-annule, .f-status-absent { color: var(--red); }
+
+/* Écran « Formations » de la maquette */
+.f-hero-actions { display: flex; flex-wrap: wrap; gap: .6em; }
+.f-hero-themes { background: var(--paper); border-radius: 18px; padding: 1.6em; box-shadow: 0 30px 60px -30px rgba(11, 20, 16, .35); }
+.f-hero-kicker { margin: 0 0 .8em; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.f-hero-chips { display: flex; flex-wrap: wrap; gap: .5em; }
+.f-hero-chips .f-theme { font-size: .88rem; padding: .45em .9em; text-decoration: none; color: var(--deep); }
+.f-hero-chips .f-theme:hover { background: var(--deep); color: #fff; }
+.f-next { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.4em; padding: 2em 2.2em; border-radius: 18px; color: #fff; background-color: var(--forest);
+    background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 36px 36px; }
+.f-next h2 { margin: .25em 0; font-size: 1.6rem; }
+.f-next-tag { display: inline-flex; align-items: center; gap: .5em; margin: 0; font-size: .8rem; font-weight: 600; color: #8FE3B5; }
+.f-next-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8FE3B5; }
+.f-next-meta { margin: 0; color: #B5C7BC; font-size: .9rem; }
+.f-countdown { display: flex; align-items: center; gap: .7em; }
+.f-countdown span { display: flex; flex-direction: column; align-items: center; min-width: 74px; padding: .6em .8em; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); font-size: .72rem; color: #B5C7BC; }
+.f-countdown b { font-family: var(--font-title); font-size: 2rem; color: #fff; line-height: 1.1; }
+.f-next-btn { background: var(--mint); border-color: var(--mint); color: var(--forest); }
+.f-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-bottom: 1.4em; }
+.f-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 200px auto; gap: 1.2em; align-items: center; padding: 1.1em .2em; border-bottom: 1px solid var(--line); }
+.f-cal { display: flex; flex-direction: column; align-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.f-cal small { width: 100%; text-align: center; background: var(--deep); color: #fff; font-size: .7rem; font-weight: 700; text-transform: uppercase; padding: .15em 0; }
+.f-cal b { font-family: var(--font-title); font-size: 1.5rem; padding: .1em 0 .15em; }
+.f-row-main h3 { margin: .3em 0 .15em; font-size: 1.05rem; }
+.f-row-main h3 a { color: var(--ink); text-decoration: none; }
+.f-row-main h3 a:hover { color: var(--deep); }
+.f-row-places .f-meta { margin-bottom: .35em; font-size: .82rem; }
+.f-row .f-actions { margin: 0; justify-content: flex-end; }
+.f-attest { display: grid; grid-template-columns: 1fr 1fr; gap: 3em; align-items: center; margin: 3.4em 0 1em; }
+.f-attest h2 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); margin: .3em 0; letter-spacing: -.035em; }
+.f-attest p { color: var(--text-2); }
+.f-attest-card { position: relative; padding: 2em 2.2em; text-align: center; background: #FDFCF7; border: 1px solid #DCD6C4; outline: 3px double var(--deep); outline-offset: -12px; border-radius: 6px; transform: rotate(-2.5deg); box-shadow: 0 30px 60px -30px rgba(11, 20, 16, .45); }
+.f-attest-top { margin: 0 0 1.2em; font-size: .68rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--deep); }
+.f-attest-small { margin: 0; font-size: .78rem; color: var(--muted); }
+.f-attest-name { margin: .1em 0 .2em; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 2rem; color: var(--ink); }
+.f-attest-title { margin: .2em 0 1em; font-weight: 700; }
+.f-attest-seal { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--deep); color: #fff; font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 0 0 4px #FDFCF7, 0 0 0 6px var(--deep); }
+@media (max-width: 900px) { .f-row { grid-template-columns: 56px 1fr; } .f-row-places, .f-row .f-actions { grid-column: 2; } .f-attest { grid-template-columns: 1fr; } }
+/* Back Office « Formations » */
+.f-fill { min-width: 120px; }
+.f-fill span { font-size: .84rem; }
+.f-fill .f-gauge { display: block; margin-top: .3em; }
+.f-side-meta { margin: -.4em 0 .8em; font-size: .84rem; }
+.f-side-btn { margin-top: 1em; }
+.kpi-unit { font-size: .55em; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.f-side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; margin-top: .5em; }

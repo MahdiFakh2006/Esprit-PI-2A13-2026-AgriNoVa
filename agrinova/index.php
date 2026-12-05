@@ -58,6 +58,7 @@ require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Lo
 require_once __DIR__ . '/controllers/ReservationController.php';
 require_once __DIR__ . '/controllers/ArbreController.php';       // Module 7 : Adopte un olivier
 require_once __DIR__ . '/controllers/ParrainageController.php';
+require_once __DIR__ . '/controllers/DashboardController.php';    // Tableau de bord du Back Office
 
 $authController = new AuthController();
 $userController = new UserController($authController);
@@ -89,8 +90,18 @@ switch ($action) {
 
     // ---------- Accueil : redirection selon l'état de connexion ----------
     case 'home':
-        header('Location: index.php?action=' . (AuthController::isAuthenticated() ? AuthController::homeAction() : 'login'));
+        header('Location: index.php?action=' . (AuthController::isAuthenticated() ? AuthController::homeAction() : 'accueil'));
         exit;
+
+    // ---------- Page d'accueil publique (visiteur) ----------
+    case 'accueil':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        $prochaines = array_slice($formationController->calendrier([])['formations'], 0, 3);   // vraies formations (M6)
+        require __DIR__ . '/views/accueil.php';
+        break;
 
     // ---------- Inscription ----------
     case 'register':
@@ -314,6 +325,12 @@ switch ($action) {
     case 'admin':
         AuthController::requireRole('admin');
         $stats = $userController->stats();
+        $dashboard = new DashboardController();
+        $kpi = $dashboard->indicateurs();
+        $activite = $dashboard->activite((string) ($_GET['periode'] ?? '30j'));
+        $aTraiter = $dashboard->aTraiter();
+        $etatModules = $dashboard->modules($kpi);
+        $recents = $dashboard->recents();
         require __DIR__ . '/views/admin_space.php';
         break;
 
@@ -321,6 +338,8 @@ switch ($action) {
     case 'admin_users':
         AuthController::requireRole('admin');
         $result = $userController->search($_GET);
+        $stats = $userController->stats();
+        $fiche = isset($_GET['voir']) ? $userController->find((int) $_GET['voir']) : ($result['users'][0] ?? null);
         require __DIR__ . '/views/admin_users.php';
         break;
 
@@ -405,6 +424,9 @@ switch ($action) {
             $old = $_POST;
         }
         $cultures = $maladieController->cultures();
+        $recentes = $analyseController->mesAnalyses(AuthController::currentUserId());
+        $derniere = $recentes[0] ?? null;
+        $maladieDerniere = ($derniere && $derniere->getIdMaladie()) ? $maladieController->find($derniere->getIdMaladie()) : null;
         require __DIR__ . '/views/diagnostic.php';
         break;
 
@@ -493,6 +515,8 @@ switch ($action) {
         $result = $analyseController->search($_GET);
         $stats = $analyseController->stats();
         $cultures = $maladieController->cultures();
+        $detail = isset($_GET['voir']) ? $analyseController->find((int) $_GET['voir']) : ($result['analyses'][0] ?? null);
+        $maladieDetail = ($detail && $detail->getIdMaladie()) ? $maladieController->find($detail->getIdMaladie()) : null;
         require __DIR__ . '/views/admin_analyses.php';
         break;
 
@@ -748,6 +772,10 @@ switch ($action) {
         $reservationController->syncStatuts();
         $result = $reservationController->listAll($_GET);
         $stats = $reservationController->stats();
+        $parc = $equipementController->stats();
+        $moisDebut = date('Y-m-01');
+        $moisFin = date('Y-m-t');
+        $planning = $reservationController->planning($moisDebut, $moisFin);
         require __DIR__ . '/views/admin_reservations.php';
         break;
 
@@ -1231,6 +1259,8 @@ switch ($action) {
         AuthController::requireRole('admin');
         $result = $formationController->search($_GET);
         $stats = $formationController->stats();
+        $selection = isset($_GET['voir']) ? $formationController->find((int) $_GET['voir']) : ($result['formations'][0] ?? null);
+        $inscritsSelection = $selection ? $inscriptionController->inscritsDe($selection->getId()) : [];
         require __DIR__ . '/views/admin_formations.php';
         break;
 
@@ -1405,6 +1435,7 @@ switch ($action) {
             exit;
         }
         $reponses = $reponseController->listByReclamation($rec->getId());
+        $tickets = $reclamationController->search(['sort' => 'statut'])['items'];
         require __DIR__ . '/views/admin_reclamation_detail.php';
         break;
 

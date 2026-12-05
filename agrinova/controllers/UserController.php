@@ -96,6 +96,9 @@ class UserController
             $byRole[$row['libelle']] = (int) $row['nb'];
         }
         $blocked = (int) $this->db->query("SELECT COUNT(*) FROM utilisateur WHERE statut = 'bloque'")->fetchColumn();
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM utilisateur WHERE date_creation >= :depuis');
+        $stmt->execute(['depuis' => date('Y-m-d H:i:s', strtotime('-30 days'))]);
+        $nouveaux = (int) $stmt->fetchColumn();
         $latest = array_map(
             [UserModel::class, 'fromArray'],
             $this->db->query(
@@ -107,6 +110,7 @@ class UserController
             'total'   => array_sum($byRole),
             'byRole'  => $byRole,
             'blocked' => $blocked,
+            'nouveaux' => $nouveaux,
             'latest'  => $latest,
         ];
     }

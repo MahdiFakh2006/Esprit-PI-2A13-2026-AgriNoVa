@@ -1,0 +1,58 @@
+/* assets/css/oliviers.css — Module 7 : Adopte un olivier (écran de la maquette) */
+.ol-hero { display: flex; flex-wrap: wrap; gap: 2em; align-items: center; justify-content: space-between; margin-bottom: 2.2em; padding: 3em; border-radius: 22px; color: #fff;
+    background: radial-gradient(90% 120% at 30% 100%, #5B2A6E 0%, transparent 60%), radial-gradient(60% 80% at 90% 10%, #2D5A4A 0%, transparent 60%), #24112D; }
+.ol-hero-text { flex: 1 1 460px; display: flex; flex-direction: column; gap: 1em; }
+.ol-hero-text .fo-title span { color: #E9C2F5; }
+.ol-hero-text p:last-child { margin: 0; max-width: 520px; color: #D9CCE0; line-height: 1.65; }
+.ol-eyebrow { margin: 0; font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #D8B4E8; }
+.ol-steps { flex: 0 1 320px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7em; }
+.ol-steps li { display: flex; align-items: center; gap: .9em; padding: .85em 1em; border-radius: 12px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .14); font-size: .9rem; font-weight: 600; }
+.ol-steps b { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: #C98BE0; color: #24112D; }
+
+.ol-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.4em; align-items: start; }
+.ol-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8em; margin-bottom: 1em; }
+.ol-head h2 { margin: 0; font-size: 1.5rem; }
+.ol-filters { display: flex; gap: .5em; flex-wrap: wrap; }
+.ol-filters input { width: 170px; }
+.ol-card { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 1.2em; align-items: center; padding: .9em; margin-bottom: 1em; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.ol-pic { display: grid; place-items: center; height: 100px; border-radius: 12px; background: #E8F0E4; color: var(--deep); }
+.ol-pic svg { width: 46px; height: 46px; }
+.ol-tags { display: flex; gap: .4em; margin: 0 0 .3em; }
+.ol-tags span { padding: .1em .6em; border-radius: 999px; background: var(--lilac); color: var(--purple); font-size: .74rem; font-weight: 600; }
+.ol-tags span + span { background: var(--line-2); color: var(--text-2); }
+.ol-body h3 { margin: 0 0 .2em; font-size: 1.25rem; }
+.ol-body p.muted { margin: 0; font-size: .86rem; }
+.ol-buy { text-align: right; padding-right: .6em; }
+.ol-buy p { margin: 0 0 .5em; color: var(--muted); font-size: .85rem; }
+.ol-buy b { font-family: var(--font-title); font-size: 1.5rem; color: var(--ink); letter-spacing: -.03em; }
+.ol-journal { position: sticky; top: 1em; padding: 1.6em; border-radius: 18px; background: #0E1F17; color: #fff; }
+.ol-journal h2 { font-size: 1.35rem; margin: .4em 0 1em; }
+.ol-journal ul { list-style: none; margin: 0 0 1.4em; padding: 0; }
+.ol-journal li { position: relative; padding: 0 0 1em 1.5em; font-size: .84rem; color: #B5C7BC; line-height: 1.5; }
+.ol-journal li::before { content: ""; position: absolute; left: 0; top: .35em; width: 9px; height: 9px; border-radius: 50%; background: #C98BE0; box-shadow: 0 0 0 4px rgba(201, 139, 224, .18); }
+.ol-journal li:nth-child(n+3)::before { background: var(--mint); box-shadow: 0 0 0 4px rgba(134, 227, 206, .15); }
+.ol-journal li b { display: block; color: #fff; font-size: .92rem; }
+.ol-cta { background: #C98BE0; border-color: #C98BE0; color: #24112D; }
+.ol-cta:hover { background: #D8A6EA; color: #24112D; }
+@media (max-width: 960px) { .ol-layout { grid-template-columns: 1fr; } .ol-card { grid-template-columns: 90px 1fr; } .ol-buy { grid-column: 1 / -1; text-align: left; } }
+
+/* Back Office « Parrainages » */
+.bo-h2 { font-size: 1.05rem; margin: .4em 0 .8em; }
+.ol-pending { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.ol-pending-card { margin: 0; display: flex; flex-direction: column; gap: .3em; }
+.ol-pending-card h3 { margin: .5em 0 0; }
+.ol-pending-card p { margin: 0 0 .6em; font-size: .84rem; }
+.ol-pending-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; margin-top: auto; }
+.ol-elapsed { min-width: 130px; font-size: .84rem; }
+.ol-elapsed i { display: block; height: 6px; margin-top: .3em; border-radius: 999px; background: var(--line-2); overflow: hidden; }
+.ol-elapsed i span { display: block; height: 100%; background: #C98BE0; }
+.ol-inline { display: inline-flex; gap: .3em; }
+.ol-inline select { width: auto; padding: .3em .5em; font-size: .82rem; }
+.ol-cols { display: flex; align-items: flex-end; gap: .8em; height: 190px; padding-top: 1em; }
+.ol-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3em; font-size: .75rem; }
+.ol-col i { display: block; width: 100%; max-width: 46px; min-height: 4px; border-radius: 6px 6px 0 0; background: linear-gradient(#C98BE0, var(--purple)); }
+.ol-col span { color: var(--muted); }
+.status-actif { background: var(--mint-soft); color: var(--deep); }
+.status-termine { background: #E8EEF8; color: #1E4F9A; }
+.status-annule, .status-refuse { background: var(--red-soft); color: var(--red); }
+.status-valide { background: var(--mint-soft); color: var(--deep); }

@@ -1,9 +1,11 @@
 <?php
 /**
  * views/admin_analyses.php — BACK OFFICE : toutes les analyses + statistiques.
- * Attend : $result (analyses, total, page, pages, culture, etat), $stats, $cultures, $csrfToken
+ * Attend : $result (analyses, total, page, pages, culture, etat), $stats, $cultures, $detail, $maladieDetail, $csrfToken
  */
-$title = 'Diagnostic IA · Analyses';
+$title = 'Analyses IA';
+$subtitle = 'Module 3 · diagnostics envoyés par les agriculteurs et validation des résultats douteux';
+$topActions = '<a class="btn" href="index.php?action=admin_maladies">Gérer les maladies</a>';
 $active = 'm3';
 $m3Tab = 'analyses';
 $query = ['action' => 'admin_analyses', 'culture' => $result['culture'], 'etat' => $result['etat']];
@@ -18,12 +20,13 @@ ob_start();
     <article class="kpi"><p>Analyses</p><strong><?= (int) $stats['total'] ?></strong></article>
     <article class="kpi"><p>Feuilles saines</p><strong><?= (int) $tauxSaines ?> %</strong></article>
     <article class="kpi"><p>Maladies détectées</p><strong><?= (int) array_sum(array_column($stats['top'], 'nb')) ?></strong></article>
-    <article class="kpi kpi-alert"><p>Confiance faible</p><strong><?= (int) $stats['douteux'] ?></strong></article>
+    <article class="kpi kpi-warn"><p>À vérifier (confiance &lt; <?= (int) AnalyseController::SEUIL_CONFIANCE ?> %)</p><strong><?= (int) $stats['douteux'] ?></strong></article>
 </section>
 
-<div class="admin-grid">
+<div class="bo-split">
+<div>
     <section class="panel">
-        <h2>Maladies les plus détectées</h2>
+        <div class="panel-title"><h2>Maladies les plus détectées</h2><small>nombre d’analyses</small></div>
         <?php if (!$stats['top']): ?><p class="muted">Aucune maladie détectée pour l’instant.</p><?php endif; ?>
         <?php foreach ($stats['top'] as $row): ?>
             <div class="bar-row">
@@ -33,18 +36,7 @@ ob_start();
             </div>
         <?php endforeach; ?>
     </section>
-    <section class="panel">
-        <h2>Analyses par culture</h2>
-        <?php if (!$stats['parCulture']): ?><p class="muted">Aucune analyse pour l’instant.</p><?php endif; ?>
-        <?php foreach ($stats['parCulture'] as $row): ?>
-            <div class="bar-row">
-                <span class="bar-label"><?= e($row['culture'] ?: '—') ?></span>
-                <span class="bar-track"><span class="bar-fill diag-fill-ok" style="width: <?= (int) round($row['nb'] / max(1, $stats['total']) * 100) ?>%"></span></span>
-                <span class="bar-value"><?= (int) $row['nb'] ?></span>
-            </div>
-        <?php endforeach; ?>
-    </section>
-</div>
+
 
 <div class="toolbar">
     <form method="get" action="index.php" class="filters">
@@ -66,9 +58,9 @@ ob_start();
 </div>
 
 <section class="panel">
-    <p class="muted"><?= (int) $result['total'] ?> analyse(s)</p>
+    <div class="panel-title"><h2>Analyses récentes</h2><small><?= (int) $result['total'] ?> analyse(s)</small></div>
     <table class="table">
-        <thead><tr><th>Photo</th><th>Date</th><th>Agriculteur</th><th>Culture</th><th>Résultat</th><th>Atteinte</th><th>Confiance</th><th class="right">Actions</th></tr></thead>
+        <thead><tr><th>Photo</th><th>Date</th><th>Agriculteur</th><th>Culture</th><th>Résultat</th><th>Atteinte</th><th>Confiance</th><th class="right"></th></tr></thead>
         <tbody>
         <?php if (!$result['analyses']): ?>
             <tr><td colspan="8" class="empty">Aucune analyse ne correspond aux filtres.</td></tr>
@@ -86,13 +78,7 @@ ob_start();
                 </td>
                 <td><?= e(number_format((float) $a->getTauxAtteinte(), 1, ',', ' ')) ?> %</td>
                 <td class="<?= (float) $a->getConfiance() < AnalyseController::SEUIL_CONFIANCE ? 'diag-low' : '' ?>"><?= e(number_format((float) $a->getConfiance(), 0)) ?> %</td>
-                <td class="actions">
-                    <form method="post" action="index.php?action=admin_analyse_delete" class="inline" data-confirm="Supprimer cette analyse ?">
-                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                        <input type="hidden" name="id" value="<?= (int) $a->getId() ?>">
-                        <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
-                    </form>
-                </td>
+                <td class="right"><a class="btn btn-small <?= $detail && $detail->getId() === $a->getId() ? 'btn-dark' : '' ?>" href="index.php?<?= e(http_build_query($query + ['page' => $result['page'], 'voir' => $a->getId()])) ?>">Détail</a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
@@ -106,6 +92,49 @@ ob_start();
         </nav>
     <?php endif; ?>
 </section>
+</div>
+
+<aside class="bo-side">
+    <?php if ($detail): $d = $detail; $conf = (float) $d->getConfiance(); ?>
+        <section class="panel">
+            <div class="panel-title"><h2>Détail de l’analyse</h2><small>n° <?= (int) $d->getId() ?></small></div>
+            <img class="an-photo" src="uploads/analyses/<?= e(rawurlencode(basename($d->getImage()))) ?>" alt="Photo de la feuille analysée">
+            <dl class="an-info">
+                <dt>Agriculteur</dt><dd><?= e($d->getNomAgriculteur()) ?></dd>
+                <dt>Culture</dt><dd><?= e($d->getCulture()) ?></dd>
+                <dt>Résultat IA</dt><dd><?= e($d->isSaine() ? 'Feuille saine' : ($d->isInconnue() ? 'Non identifiée' : $d->getNomMaladie())) ?></dd>
+                <dt>Confiance</dt><dd><?= e(number_format($conf, 0)) ?> %</dd>
+                <dt>Feuille atteinte</dt><dd><?= e(number_format((float) $d->getTauxAtteinte(), 1, ',', ' ')) ?> %</dd>
+                <dt>Date</dt><dd><?= e(date('d/m/Y H:i', strtotime($d->getDateAnalyse()) ?: time())) ?></dd>
+            </dl>
+            <?php if ($conf < AnalyseController::SEUIL_CONFIANCE): ?>
+                <div class="an-box an-box-warn"><b>Confiance faible : vérification par un expert</b>L’agriculteur est invité à contacter le support (M5) pour confirmer le diagnostic.</div>
+            <?php else: ?>
+                <div class="an-box an-box-ok"><b>Résultat fiable</b>L’agriculteur a reçu le traitement conseillé.</div>
+            <?php endif; ?>
+            <?php if ($maladieDetail): ?>
+                <p class="an-treat"><small>Traitement conseillé</small><?= e($maladieDetail->getTraitement()) ?></p>
+            <?php endif; ?>
+            <form method="post" action="index.php?action=admin_analyse_delete" data-confirm="Supprimer cette analyse ?">
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="id" value="<?= (int) $d->getId() ?>">
+                <button type="submit" class="btn btn-small btn-danger btn-block">Supprimer l’analyse</button>
+            </form>
+        </section>
+    <?php endif; ?>
+    <section class="panel">
+        <div class="panel-title"><h2>Analyses par culture</h2></div>
+        <?php if (!$stats['parCulture']): ?><p class="muted">Aucune analyse pour l’instant.</p><?php endif; ?>
+        <?php foreach ($stats['parCulture'] as $row): ?>
+            <div class="bar-row">
+                <span class="bar-label"><?= e($row['culture'] ?: '—') ?></span>
+                <span class="bar-track"><span class="bar-fill diag-fill-ok" style="width: <?= (int) round($row['nb'] / max(1, $stats['total']) * 100) ?>%"></span></span>
+                <span class="bar-value"><?= (int) $row['nb'] ?></span>
+            </div>
+        <?php endforeach; ?>
+    </section>
+</aside>
+</div>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout_admin.php';

@@ -3,6 +3,7 @@
  * views/register.php
  * Attend : $errors (array), $old (array), $csrfToken (string)
  */
+$bodyClass = 'auth';
 $title = 'Créer un compte';
 $roleChoices = [
     'agriculteur' => ['Agriculteur', 'J’achète, je loue, je fais diagnostiquer mes cultures.'],
