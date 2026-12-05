@@ -8,6 +8,8 @@ class FormationModel
     private int $id = 0;
     private string $titre = '';
     private string $theme = '';
+    private string $niveau = 'debutant';
+    private ?string $programme = null;
     private string $dateFormation = '';
     private int $placesMax = 0;
     private ?string $supportCours = null;
@@ -28,6 +30,12 @@ class FormationModel
 
     public function getTheme(): string { return $this->theme; }
     public function setTheme(string $theme): void { $this->theme = $theme; }
+
+    public function getNiveau(): string { return $this->niveau; }
+    public function setNiveau(string $niveau): void { $this->niveau = $niveau; }
+
+    public function getProgramme(): ?string { return $this->programme; }
+    public function setProgramme(?string $programme): void { $this->programme = $programme; }
 
     public function getDateFormation(): string { return $this->dateFormation; }
     public function setDateFormation(string $date): void { $this->dateFormation = $date; }
@@ -84,6 +92,8 @@ class FormationModel
         $f->setId((int) ($row['id_formation'] ?? 0));
         $f->setTitre((string) ($row['titre'] ?? ''));
         $f->setTheme((string) ($row['theme'] ?? ''));
+        $f->setNiveau((string) ($row['niveau'] ?? 'debutant'));
+        $f->setProgramme(($row['programme'] ?? '') !== '' ? (string) $row['programme'] : null);
         $f->setDateFormation((string) ($row['date_formation'] ?? ''));
         $f->setPlacesMax((int) ($row['places_max'] ?? 0));
         $f->setSupportCours(($row['support_cours'] ?? '') !== '' ? (string) $row['support_cours'] : null);

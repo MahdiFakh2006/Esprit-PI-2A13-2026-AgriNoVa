@@ -17,6 +17,7 @@ ob_start();
     <div class="panel-head">
         <div>
             <span class="f-theme"><?= e($formation->getTheme()) ?></span>
+            <span class="f-niveau f-niveau-<?= e($formation->getNiveau()) ?>"><?= e(FormationController::NIVEAUX[$formation->getNiveau()] ?? '') ?></span>
             <h1><?= e($formation->getTitre()) ?></h1>
         </div>
         <?php if ($formation->getStatut() !== 'validee'): ?>
@@ -26,6 +27,9 @@ ob_start();
 
     <dl>
         <dt>Date</dt><dd><?= e(date('d/m/Y', $ts)) ?> à <?= e(date('H\hi', $ts)) ?></dd>
+        <?php if ($formation->getProgramme()): ?>
+            <dt>Programme</dt><dd class="f-programme"><?= nl2br(e($formation->getProgramme())) ?></dd>
+        <?php endif; ?>
         <dt>Formateur</dt><dd><?= e($formation->getNomFormateur()) ?></dd>
         <dt>Places</dt>
         <dd>
@@ -50,6 +54,10 @@ ob_start();
             <?php endif; ?>
         </dd>
     </dl>
+
+    <?php if ($formation->getStatut() === 'validee' && !$formation->isPassee()): ?>
+        <p><a class="btn btn-ghost btn-small" href="index.php?action=formation_ics&amp;id=<?= (int) $formation->getId() ?>">Ajouter à mon agenda (.ics)</a></p>
+    <?php endif; ?>
 
     <?php if ($isAgriculteur): ?>
         <div class="form-actions">
