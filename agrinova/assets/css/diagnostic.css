@@ -108,3 +108,62 @@
 .dm-form { margin: 0 0 1em; padding-top: 1em; border-top: 1px solid var(--line-2); }
 .dm-form h3 { margin: 0 0 .7em; font-size: .95rem; }
 .diag-propose { margin: .8em 0 0; font-size: .88rem; }
+
+/* =====================================================================
+   M3 métier avancé — statistiques des maladies probables
+   ===================================================================== */
+.diag-history-links { display: inline-flex; gap: 1.2em; flex-wrap: wrap; }
+.sm-filtres { margin-bottom: 1.2em; }
+.table-wrap { overflow-x: auto; }
+.sm-table td, .sm-croise td { vertical-align: middle; }
+.sm-part { display: grid; grid-template-columns: 90px auto; gap: .5em; align-items: center; }
+
+.sm-grav { display: inline-block; font-size: .74rem; font-weight: 700; padding: .15em .65em; border-radius: 999px; }
+.sm-grav-faible { background: var(--mint-soft); color: var(--deep); }
+.sm-grav-moyenne { background: var(--amber-soft); color: var(--amber); }
+.sm-grav-elevee { background: var(--red-soft); color: var(--red); }
+
+.sm-tend { display: inline-block; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.sm-tend-up { color: var(--red); }
+.sm-tend-down { color: var(--green); }
+.sm-tend-new { padding: .15em .6em; border-radius: 999px; background: var(--lilac); color: var(--purple); }
+
+.sm-alertes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.sm-alerte { padding: 1em 1.2em; border-radius: var(--radius); border: 1px solid; }
+.sm-alerte b { display: block; margin-bottom: .3em; }
+.sm-alerte p { margin: 0 0 .3em; font-size: .9rem; }
+.sm-alerte-danger { background: var(--red-soft); border-color: #F5C2BC; }
+.sm-alerte-danger b { color: var(--red); }
+.sm-alerte-warn { background: var(--amber-soft); border-color: #F6D9A8; }
+.sm-alerte-warn b { color: var(--amber); }
+.sm-conseil { color: var(--text-2); font-style: italic; }
+
+.sm-grille { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.2em; }
+@media (max-width: 900px) { .sm-grille { grid-template-columns: 1fr; } }
+.sm-chart { width: 100%; height: auto; display: block; }
+.sm-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.sm-saine { fill: #BFE3D3; }
+.sm-malade { fill: var(--red); }
+.sm-val { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.sm-mois { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.sm-legende { display: flex; gap: 1.2em; margin: .6em 0 0; font-size: .82rem; color: var(--text-2); }
+.sm-legende span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: .4em; vertical-align: -1px; }
+.sm-legende .l-malade::before { background: var(--red); }
+.sm-legende .l-saine::before { background: #BFE3D3; }
+.sm-risque-eleve { background: var(--red); }
+.sm-risque-moyen { background: #E67E22; }
+.sm-risque-faible { background: var(--green); }
+.sm-note { font-size: .8rem; }
+.sm-sous-titre { margin-top: 1.4em; }
+.sm-cellule { font-weight: 700; color: var(--red); }
+.sm-croise th, .sm-croise td { text-align: center; }
+.sm-croise th:first-child, .sm-croise td:first-child { text-align: left; }
+
+.sm-circulation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.5em; align-items: center; margin-bottom: 1.4em;
+    padding: 1.4em 1.6em; border-radius: 22px; background: linear-gradient(135deg, #0B1F15, #14382B); color: #fff; }
+.sm-circulation h2 { margin: .2em 0 0; font-family: var(--font-title); font-size: 1.5rem; color: #fff; }
+.sm-circ-tag { margin: 0; color: var(--mint); font-size: .82rem; font-weight: 700; }
+.sm-circulation ol { margin: 0; padding-left: 1.2em; display: grid; gap: .5em; }
+.sm-circulation li > span:not(.sm-grav) { color: rgba(234, 242, 238, .75); font-size: .88rem; margin-left: .3em; }
+.sm-circulation li .sm-grav { margin-left: .5em; }
+@media (max-width: 760px) { .sm-circulation { grid-template-columns: 1fr; } }
