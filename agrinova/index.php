@@ -671,6 +671,7 @@ switch ($action) {
         AuthController::requireRole('vendeur');
         $reservationController->syncStatuts();
         $result = $reservationController->listForVendeur(AuthController::currentUserId(), $_GET);
+        $stats = $reservationController->stats(AuthController::currentUserId());
         require __DIR__ . '/views/reservations_recues.php';
         break;
 
