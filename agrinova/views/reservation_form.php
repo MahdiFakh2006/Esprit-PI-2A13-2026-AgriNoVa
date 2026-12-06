@@ -1,4 +1,8 @@
 <?php
+/**
+ * views/reservation_form.php — FRONT OFFICE (agriculteur) : réserver un équipement (Create) ou modifier sa demande (Update).
+ * Attend : $equipement, $editReservation (ReservationModel|null), $old, $errors, $periodes, $prochaineLibre, $csrfToken
+ */
 $isEdit = $editReservation !== null;
 $title = $isEdit ? 'Modifier ma réservation' : 'Réserver un équipement';
 $m4Tab = 'mes_reservations';

@@ -1,4 +1,8 @@
 <?php
+/**
+ * views/equipement_detail.php — FRONT OFFICE : fiche d'un équipement + calendrier des disponibilités.
+ * Attend : $equipement (EquipementModel), $periodes (périodes déjà prises), $prochaineLibre (AAAA-MM-JJ), $csrfToken
+ */
 $title = $equipement->getNom();
 $m4Tab = 'catalogue';
 $isAgriculteur = AuthController::hasRole('agriculteur');
