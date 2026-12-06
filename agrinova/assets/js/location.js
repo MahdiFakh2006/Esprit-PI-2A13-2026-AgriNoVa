@@ -1,4 +1,13 @@
-
+/**
+ * assets/js/location.js — Module 4 : Location d'équipements
+ * Formulaire de réservation : calcul EN DIRECT du montant (tarif × jours, remise dégressive),
+ * bornes des champs date et contrôle de la durée maximale.
+ * Les mêmes règles sont refaites côté PHP (ReservationController) : ce script n'améliore que le confort.
+ *
+ * Attributs lus sur <form data-location> :
+ *   data-tarif="250.00"  data-caution="1500.00"  data-remises="15:15,7:10"  data-max-jours="30"
+ * Éléments mis à jour (facultatifs) : #recap-jours, #recap-brut, #recap-remise, #recap-montant, #recap-total, #recap-note
+ */
 (function () {
     'use strict';
 
