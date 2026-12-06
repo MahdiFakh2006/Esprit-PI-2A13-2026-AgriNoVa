@@ -1,34 +1,36 @@
 /* Module 4 · Location d'équipements (préfixe l- / m4-) */
 
 /* Onglets du module */
-.m4-tabs { display: flex; gap: .5em; flex-wrap: wrap; margin-bottom: 1.2em; }
-.m4-tabs a { padding: .35em 1em; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; }
-.m4-tabs a.active { background: var(--mint); }
+.m4-tabs { display: inline-flex; gap: .25em; flex-wrap: wrap; margin-bottom: 1.2em; padding: .25em; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.fo-section-head .m4-tabs { margin-bottom: 0; }
+.m4-tabs a { padding: .45em 1em; border-radius: 9px; text-decoration: none; color: var(--text-2); font-weight: 600; font-size: .9rem; }
+.m4-tabs a:hover { color: var(--ink); background: var(--bg); }
+.m4-tabs a.active { background: var(--deep); color: #fff; }
 
 /* Indicateurs */
 .l-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
 .l-kpis .kpi strong { font-size: 1.7rem; }
-.l-kpis .kpi-wait { background: #FFF3CC; }
+.l-kpis .kpi-wait { background: var(--amber-soft); border-color: #F6D9A8; }
+.l-kpis .kpi-wait p { color: var(--amber); }
 
 /* Catalogue : cartes */
 .l-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
-.l-card { display: flex; flex-direction: column; gap: .35em; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 1.1em; }
+.l-card { display: flex; flex-direction: column; gap: .35em; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2em; box-shadow: var(--shadow); transition: transform .2s, box-shadow .2s; }
+.l-card:hover { transform: translateY(-2px); }
+.l-card h3 a { color: var(--ink); text-decoration: none; }
 .l-card h3 { margin: 0; font-size: 1.05rem; }
 .l-card .l-meta { margin: 0; color: var(--muted); font-size: .9rem; }
 .l-card .l-foot { margin-top: auto; display: flex; gap: .5em; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: .5em; }
-.l-type { align-self: flex-start; font-size: .75rem; font-weight: 700; padding: .1em .7em; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--lilac); }
-.l-price { font-size: 1.3rem; font-weight: 800; }
+.l-type { align-self: flex-start; font-size: .74rem; font-weight: 600; padding: .15em .7em; border-radius: 999px; background: var(--mint-soft); color: var(--deep); }
+.l-price { font-family: var(--font-title); font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; }
 .l-price small { font-size: .8rem; font-weight: 600; color: var(--muted); }
 
 /* Étiquettes d'état (équipement) et de statut (réservation) */
 .l-etat, .l-status { display: inline-block; font-size: .78rem; font-weight: 700; padding: .1em .65em; border-radius: 999px; white-space: nowrap; }
-.l-etat-disponible { background: #CDEFD9; }
-.l-etat-maintenance { background: #FFE7A8; }
-.l-etat-hors_service { background: #F6D5D5; }
-.l-status-en_attente { background: #FFE7A8; }
-.l-status-acceptee { background: #CDEFD9; }
-.l-status-terminee { background: #DDE6F5; }
-.l-status-refusee, .l-status-annulee { background: #F6D5D5; }
+.l-etat-disponible, .l-status-acceptee { background: var(--mint-soft); color: var(--deep); }
+.l-etat-maintenance, .l-status-en_attente { background: var(--amber-soft); color: var(--amber); }
+.l-etat-hors_service, .l-status-refusee, .l-status-annulee { background: var(--red-soft); color: var(--red); }
+.l-status-terminee { background: #E8EEF8; color: #1E4F9A; }
 
 /* Fiche d'un équipement / formulaire de réservation */
 .l-detail { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.2em; align-items: start; }
@@ -41,16 +43,16 @@
 .l-remises { margin: .3em 0 0; padding-left: 1.2em; color: var(--muted); font-size: .9rem; }
 
 /* Récapitulatif du montant (mis à jour en direct par location.js) */
-.l-recap { background: #fff; border: 2px dashed var(--ink); border-radius: var(--radius); padding: .9em 1.1em; margin: .6em 0 1em; }
+.l-recap { background: #fff; border: 1px dashed #B9C4BD; border-radius: var(--radius); padding: .9em 1.1em; margin: .6em 0 1em; }
 .l-recap table { width: 100%; border-collapse: collapse; }
 .l-recap td { padding: .25em 0; }
 .l-recap td:last-child { text-align: right; font-weight: 600; }
-.l-recap .l-total td { border-top: 2px solid var(--ink); font-size: 1.1rem; font-weight: 800; padding-top: .5em; }
+.l-recap .l-total td { border-top: 1px solid var(--line); font-size: 1.1rem; font-weight: 800; padding-top: .5em; }
 .l-recap .l-note { margin: .4em 0 0; font-size: .85rem; color: var(--muted); }
 
 /* Champs date et nombre : même apparence que les autres champs du site */
 .l-form input[type=date], .l-form input[type=number] {
-    width: 100%; padding: .65em .9em; border: 2px solid var(--line); border-radius: 10px;
+    width: 100%; padding: .65em .9em; border: 1px solid var(--line); border-radius: 10px;
     background: #fff; font: inherit; color: var(--ink);
 }
 .l-form input[type=date]:focus, .l-form input[type=number]:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(134, 227, 206, .5); }
@@ -65,3 +67,65 @@
     .l-detail { grid-template-columns: 1fr; }
     .l-detail dl { grid-template-columns: 1fr; }
 }
+
+/* Simulateur « acheter ou louer ? » (bandeau de la page Location) */
+.l-simu { display: flex; flex-direction: column; gap: 1em; }
+.l-simu-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4em 1em; }
+.l-simu-head small { color: var(--muted); font-size: .78rem; }
+.l-simu-items { display: flex; flex-wrap: wrap; gap: .4em; }
+.l-simu-item { border: 1px solid var(--line); background: var(--paper); color: var(--text-2); border-radius: 999px; padding: .4em .9em; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.l-simu-item.active { background: var(--deep); border-color: var(--deep); color: #fff; }
+.l-simu-row { display: flex; justify-content: space-between; align-items: center; gap: .8em; font-size: .9rem; }
+.l-simu-row label { font-weight: 600; }
+.l-simu-row > b { font-family: var(--font-title); font-size: 1.6rem; letter-spacing: -.03em; }
+.l-simu-row input[type=number] { width: 110px; padding: .35em .5em; border: 1px solid var(--line); border-radius: 8px; font: inherit; text-align: right; }
+.l-simu-small { font-size: .78rem; color: var(--muted); margin-top: -.6em; }
+.l-simu-seuil { color: var(--amber); font-weight: 600; }
+.l-simu input[type=range] { width: 100%; accent-color: var(--deep); }
+.l-simu-bar i { display: block; height: 12px; border-radius: 999px; background: #F0F3F0; overflow: hidden; margin-top: .35em; }
+.l-simu-bar i span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--deep); transition: width .4s cubic-bezier(.2, .7, .2, 1); }
+.l-simu-bar + .l-simu-bar i span { background: #B9C4BD; }
+.l-simu-bar .l-simu-row > b { font-size: 1rem; font-family: var(--font); letter-spacing: 0; }
+.l-simu-verdict { display: flex; flex-direction: column; gap: .15em; padding: .9em 1.1em; border-radius: 12px; background: var(--mint-soft); color: var(--deep); }
+.l-simu-verdict.ko { background: var(--amber-soft); color: var(--amber); }
+.l-simu-verdict b { font-family: var(--font-title); font-size: 1.05rem; }
+.l-simu-verdict span { font-size: .88rem; }
+
+/* Back Office : planning du mois (maquette « Locations ») */
+.pl { overflow-x: auto; }
+.pl-legend { display: flex; gap: .4em 1em; align-items: center; flex-wrap: wrap; font-size: .78rem; color: var(--muted); }
+.pl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -.6em; }
+.pl-grid { display: grid; grid-template-columns: 170px repeat(var(--jours), minmax(22px, 1fr)); align-items: center; row-gap: .35em; min-width: 860px; }
+.pl-day { font-size: .68rem; text-align: center; color: var(--muted); padding-bottom: .3em; border-bottom: 1px solid var(--line-2); }
+.pl-today { color: var(--deep); font-weight: 700; }
+.pl-name { font-size: .84rem; font-weight: 600; padding-right: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-track { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(var(--jours), minmax(22px, 1fr)); min-height: 30px; align-items: center;
+    background: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% / var(--jours) - 1px), var(--line-2) calc(100% / var(--jours) - 1px), var(--line-2) calc(100% / var(--jours))); }
+.pl-bar { grid-row: 1; height: 24px; margin: 0 2px; padding: 0 .5em; border-radius: 6px; font-size: .72rem; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-acceptee { background: var(--deep); color: #fff; }
+.pl-terminee { background: #9FD9B9; color: var(--forest); }
+.pl-en_attente { background: var(--amber-soft); color: var(--amber); border: 1px dashed #E8B66A; }
+.pl-note { font-size: .82rem; margin: .8em 0 0; }
+
+
+/* Calendrier de disponibilité par équipement */
+.l-calendar { margin: .8em 0 1em; padding: .9em; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.l-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .6em; margin-bottom: .8em; }
+.l-calendar-head strong { text-transform: capitalize; font-size: 1rem; }
+.l-calendar-nav { min-width: 36px; padding: .25em .65em; font-size: 1.2rem; line-height: 1.2; }
+.l-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3em; text-align: center; }
+.l-calendar-weekdays { margin-bottom: .35em; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.l-calendar-month { display: none; }
+.l-calendar-month.is-active { display: grid; }
+.l-calendar-day, .l-calendar-empty { min-height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: .82rem; }
+.l-calendar-day.is-free { background: #DDF2E5; color: #145A38; }
+.l-calendar-day.is-reserved { background: #F9DADA; color: #922B21; font-weight: 700; }
+.l-calendar-day.is-maintenance { background: #E5E7EB; color: #626B73; }
+.l-calendar-day.is-past { background: #F3F4F2; color: #A0A7A2; }
+.l-calendar-legend { display: flex; flex-wrap: wrap; gap: .45em 1em; margin-top: .8em; font-size: .75rem; color: var(--muted); }
+.l-calendar-legend span { display: inline-flex; align-items: center; gap: .35em; }
+.l-calendar-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.l-calendar-legend i.is-free { background: #DDF2E5; }
+.l-calendar-legend i.is-reserved { background: #F9DADA; }
+.l-calendar-legend i.is-maintenance { background: #E5E7EB; }
+.l-calendar-note { margin: .65em 0 0; color: var(--muted); font-size: .78rem; }
