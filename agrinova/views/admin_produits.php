@@ -5,46 +5,29 @@
  */
 $title = 'Produits';
 $active = 'produits';
+$subtitle = 'Module 2 · catalogue du Marketplace et catégories';
+$topActions = '<a class="btn btn-primary" href="index.php?action=admin_produit_create">+ Ajouter un produit</a>';
 $query = ['action' => 'admin_produits', 'q' => $result['q'], 'categorie' => $result['categorie'] ?: '', 'stock' => $result['stock'], 'sort' => $result['sort']];
 $maxCat = max(1, ...array_map(fn($r) => (int) $r['nb'], $stats['parCategorie'] ?: [['nb' => 1]]));
 ob_start();
 ?>
-<section class="kpis kpis-3">
-    <article class="kpi"><p>Produits</p><strong><?= e($stats['total']) ?></strong></article>
-    <article class="kpi kpi-alert"><p>En rupture de stock</p><strong><?= e($stats['nbRuptures']) ?></strong></article>
+<section class="kpis">
+    <article class="kpi"><p>Produits publiés</p><strong><?= e($stats['total']) ?></strong></article>
     <article class="kpi"><p>Valeur du stock</p><strong class="kpi-small"><?= e(money($stats['valeurStock'])) ?></strong></article>
+    <article class="kpi"><p>Catégories</p><strong><?= e(count($categories)) ?></strong></article>
+    <article class="kpi <?= $stats['nbRuptures'] ? 'kpi-danger' : '' ?>"><p>En rupture de stock</p><strong><?= e($stats['nbRuptures']) ?></strong></article>
 </section>
 
-<div class="admin-grid">
-    <section class="panel">
-        <h2>Produits par catégorie</h2>
-        <?php if (!$stats['parCategorie']): ?><p class="muted">Aucune catégorie.</p><?php endif; ?>
-        <?php foreach ($stats['parCategorie'] as $row): ?>
-            <div class="bar-row">
-                <span class="bar-label"><?= e($row['nom']) ?></span>
-                <span class="bar-track"><span class="bar-fill bar-agriculteur" style="width: <?= (int) round($row['nb'] / $maxCat * 100) ?>%"></span></span>
-                <span class="bar-value"><?= e($row['nb']) ?></span>
-            </div>
-        <?php endforeach; ?>
-    </section>
-    <section class="panel">
-        <h2>Produits en rupture de stock</h2>
-        <?php if (!$stats['ruptures']): ?>
-            <p class="muted">Aucune rupture de stock.</p>
-        <?php else: ?>
-            <table class="table">
-                <thead><tr><th>Produit</th><th>Vendeur</th><th class="right"></th></tr></thead>
-                <tbody>
-                <?php foreach ($stats['ruptures'] as $p): ?>
-                    <tr><td><?= e($p->getNom()) ?></td><td><?= e($p->getVendeurNom()) ?></td>
-                        <td class="actions"><a class="btn btn-small" href="index.php?action=admin_produit_edit&amp;id=<?= e($p->getId()) ?>">Réapprovisionner</a></td></tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        <?php endif; ?>
-    </section>
-</div>
+<nav class="bo-chips" aria-label="Catégorie">
+    <a class="<?= !$result['categorie'] ? 'active' : '' ?>" href="index.php?<?= e(http_build_query(['categorie' => ''] + $query)) ?>">Toutes</a>
+    <?php foreach ($categories as $c): ?>
+        <a class="<?= $result['categorie'] === $c->getId() ? 'active' : '' ?>" href="index.php?<?= e(http_build_query(['categorie' => $c->getId()] + $query)) ?>"><?= e($c->getNom()) ?></a>
+    <?php endforeach; ?>
+    <a class="<?= $result['stock'] === 'rupture' ? 'active' : '' ?>" href="index.php?<?= e(http_build_query(['stock' => $result['stock'] === 'rupture' ? '' : 'rupture'] + $query)) ?>">Ruptures uniquement</a>
+</nav>
 
+<div class="bo-split">
+<div>
 <div class="toolbar">
     <form method="get" action="index.php" class="filters">
         <input type="hidden" name="action" value="admin_produits">
@@ -69,7 +52,6 @@ ob_start();
         </select>
         <button type="submit" class="btn btn-dark">Filtrer</button>
     </form>
-    <a class="btn btn-primary" href="index.php?action=admin_produit_create">+ Ajouter un produit</a>
 </div>
 
 <section class="panel">
@@ -89,7 +71,7 @@ ob_start();
                 </td>
                 <td><?= e($p->getCategorieNom()) ?></td>
                 <td><?= e($p->getVendeurNom()) ?></td>
-                <td><?= e(money($p->getPrix())) ?></td>
+                <td class="nowrap"><?= e(money($p->getPrix())) ?></td>
                 <td><?= $p->isEnRupture() ? '<span class="stock stock-out">Rupture</span>' : e($p->getStock()) ?></td>
                 <td class="actions">
                     <a class="btn btn-small" href="index.php?action=admin_produit_edit&amp;id=<?= e($p->getId()) ?>">Modifier</a>
@@ -112,6 +94,38 @@ ob_start();
         </nav>
     <?php endif; ?>
 </section>
+</div>
+
+<aside class="bo-side">
+    <section class="panel">
+        <div class="panel-title"><h2>Catégories</h2><a href="index.php?action=admin_categories">Gérer →</a></div>
+        <?php if (!$stats['parCategorie']): ?><p class="muted">Aucune catégorie.</p><?php endif; ?>
+        <?php foreach ($stats['parCategorie'] as $row): ?>
+            <div class="bar-row">
+                <span class="bar-label"><?= e($row['nom']) ?></span>
+                <span class="bar-track"><span class="bar-fill bar-agriculteur" style="width: <?= (int) round($row['nb'] / $maxCat * 100) ?>%"></span></span>
+                <span class="bar-value"><?= e($row['nb']) ?></span>
+            </div>
+        <?php endforeach; ?>
+    </section>
+    <section class="panel">
+        <div class="panel-title"><h2>Ruptures de stock</h2><small><?= e($stats['nbRuptures']) ?> produit(s)</small></div>
+        <?php if (!$stats['ruptures']): ?>
+            <p class="muted">Aucune rupture de stock.</p>
+        <?php else: ?>
+            <table class="table">
+                <thead><tr><th>Produit</th><th>Vendeur</th><th class="right"></th></tr></thead>
+                <tbody>
+                <?php foreach ($stats['ruptures'] as $p): ?>
+                    <tr><td><?= e($p->getNom()) ?></td><td><?= e($p->getVendeurNom()) ?></td>
+                        <td class="actions"><a class="btn btn-small" href="index.php?action=admin_produit_edit&amp;id=<?= e($p->getId()) ?>">Réapprovisionner</a></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </section>
+</aside>
+</div>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout_admin.php';

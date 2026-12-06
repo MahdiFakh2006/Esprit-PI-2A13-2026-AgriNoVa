@@ -6,7 +6,7 @@
 $title = 'Vérification biométrique';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/biometrie.css">
+<link rel="stylesheet" href="<?= asset('assets/css/biometrie.css') ?>">
 
 <section class="panel bio" data-bio="login" data-nb-gestes="<?= (int) $nbGestes ?>"
          data-auto="<?= $attemptsLeft > 0 ? '1' : '0' ?>">
@@ -76,7 +76,7 @@ ob_start();
 </section>
 
 <?php if ($attemptsLeft > 0): ?>
-<script type="module" src="assets/js/biometrie.js"></script>
+<script type="module" src="<?= asset('assets/js/biometrie.js') ?>"></script>
 <?php endif; ?>
 <?php
 $content = ob_get_clean();

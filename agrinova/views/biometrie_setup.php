@@ -7,7 +7,7 @@ $title = 'Connexion biométrique';
 $active = 'profile';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/biometrie.css">
+<link rel="stylesheet" href="<?= asset('assets/css/biometrie.css') ?>">
 
 <section class="panel bio" data-bio="setup" data-nb-gestes="<?= (int) $nbGestes ?>">
     <h2><?= $bio ? 'Modifier' : 'Activer' ?> la connexion biométrique</h2>
@@ -70,7 +70,7 @@ ob_start();
     </div>
 </section>
 
-<script type="module" src="assets/js/biometrie.js"></script>
+<script type="module" src="<?= asset('assets/js/biometrie.js') ?>"></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/' . $layout;

@@ -77,5 +77,60 @@ function textLength(string $value): int
 {
     return function_exists('mb_strlen') ? mb_strlen($value) : (int) preg_match_all('/./us', $value);
 }
-// MODULE 4 : Marketplace
-function todayDate(): string { return date('Y-m-d'); }
+
+// ---------------------------------------------------------------------
+// MODULE 4 : Location d'équipements
+// ---------------------------------------------------------------------
+
+/** Date du jour au format SQL (AAAA-MM-JJ), utilisée pour les comparaisons de réservations. */
+function todayDate(): string
+{
+    return date('Y-m-d');
+}
+
+/** Date AAAA-MM-JJ affichée à la française (JJ/MM/AAAA). */
+function dateFr(string $date): string
+{
+    $ts = strtotime($date);
+    return $ts === false ? $date : date('d/m/Y', $ts);
+}
+
+/** Étiquette HTML de l'état d'un équipement (déjà échappée). */
+function equipementEtatBadge(string $etat): string
+{
+    $label = EquipementController::ETATS[$etat] ?? $etat;
+    return '<span class="l-etat l-etat-' . e($etat) . '">' . e($label) . '</span>';
+}
+
+/** Étiquette HTML du statut d'une réservation (déjà échappée). */
+function reservationBadge(string $statut): string
+{
+    $label = ReservationController::STATUTS[$statut] ?? $statut;
+    return '<span class="l-status l-status-' . e($statut) . '">' . e($label) . '</span>';
+}
+
+/**
+ * Lien vers un module depuis la page d'accueil et le pied de page : visiteur → inscription,
+ * connecté → la page du module adaptée à son rôle (ou son espace si le module ne le concerne pas).
+ */
+function lienModule(string $module): string
+{
+    if (!AuthController::isAuthenticated()) {
+        return 'index.php?action=register';
+    }
+    $role = AuthController::currentRole() ?? '';
+    $cibles = [
+        'agriculteur' => ['marketplace' => 'catalogue', 'location' => 'equipements', 'diagnostic' => 'diagnostic', 'formations' => 'formations', 'olivier' => 'mes_arbres', 'support' => 'mes_reclamations', 'espace' => 'dashboard'],
+        'vendeur'     => ['marketplace' => 'catalogue', 'location' => 'mes_equipements', 'formations' => 'formations', 'support' => 'mes_reclamations', 'espace' => 'dashboard'],
+        'parrain'     => ['olivier' => 'oliviers', 'support' => 'mes_reclamations', 'espace' => 'dashboard'],
+        'admin'       => ['espace' => 'admin'],
+    ];
+    return 'index.php?action=' . ($cibles[$role][$module] ?? ($role === 'admin' ? 'admin' : 'dashboard'));
+}
+
+/** Adresse d'un fichier CSS/JS avec sa date de modification (?v=…) : le navigateur recharge le fichier dès qu'il change. */
+function asset(string $chemin): string
+{
+    $fichier = __DIR__ . '/../' . $chemin;
+    return $chemin . (is_file($fichier) ? '?v=' . filemtime($fichier) : '');
+}

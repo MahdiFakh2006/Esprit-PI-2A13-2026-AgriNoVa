@@ -6,12 +6,15 @@
 $title = 'Mes analyses';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <section class="panel">
     <div class="panel-head">
         <h2>Mes analyses (<?= count($analyses) ?>)</h2>
-        <a class="btn btn-primary" href="index.php?action=diagnostic">+ Nouvelle analyse</a>
+        <span>
+            <a class="btn btn-ghost" href="index.php?action=stats_maladies">Mes statistiques</a>
+            <a class="btn btn-primary" href="index.php?action=diagnostic">+ Nouvelle analyse</a>
+        </span>
     </div>
 
     <?php if (!$analyses): ?>

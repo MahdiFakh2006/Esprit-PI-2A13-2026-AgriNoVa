@@ -10,7 +10,7 @@ $m3Tab = 'maladies';
 $formAction = $isEdit ? 'index.php?action=admin_maladie_edit&id=' . $editMaladie->getId() : 'index.php?action=admin_maladie_create';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 <?php require __DIR__ . '/_m3_tabs.php'; ?>
 
 <section class="panel form-panel">

@@ -221,3 +221,41 @@ uploads/formations/.htaccess         # dossier des PDF fermé au navigateur
 | Calendrier (Front Office) | Gestion (Back Office) |
 |---|---|
 | ![Calendrier des formations](../captures/m6-front.png) | ![Gestion des formations](../captures/m6-back.png) |
+
+## Outil IA : assistant des formations (chatbot relié à la base)
+
+Script SQL : `database/m6_chatbot_calendrier.sql` (à importer après `m6_formations.sql`).
+
+| Élément | Fichier |
+|---|---|
+| Table `chatbot_message` (Utilisateur 1 — N Message), colonnes `formation.niveau` et `formation.programme` | `database/m6_chatbot_calendrier.sql` |
+| Entité | `models/ChatbotMessageModel.php` |
+| Logique (compréhension, recommandation, résumé) | `controllers/ChatbotFormationController.php` |
+| Fenêtre de discussion | `views/_chatbot_formations.php`, `assets/js/chatbot-formations.js`, `assets/css/chatbot.css` |
+| Routes | `formation_chatbot` (POST, JSON), `formation_chatbot_effacer` (POST) |
+
+**Comment l’assistant « comprend »**
+1. Le message est normalisé (minuscules, sans accents), puis chaque intention reçoit un score selon les mots-clés trouvés : recommander, résumer, calendrier, mes inscriptions, aide, salutation.
+2. Il détecte le **niveau** annoncé (« je suis débutant », « expert »…) et les **thèmes** cités (drones, irrigation, compost…).
+3. Sans niveau annoncé, il **estime le niveau depuis la base** : nombre de formations suivies et niveau le plus haut déjà suivi (jointure `inscription ⨝ formation`).
+
+**Recommandation** : chaque formation validée à venir (non complète, pas déjà inscrit) reçoit un score : niveau identique +3, niveau voisin +1, thème demandé +4, thème déjà suivi +1, utilisation du Diagnostic IA (M3) +1 pour le thème IA, session dans moins de 30 jours +0,5, 3 places ou moins +0,5. Les 3 meilleures sont affichées avec leurs raisons.
+
+**Résumé d’une formation passée** : résumé automatique par extraction. Chaque phrase du programme reçoit la fréquence moyenne de ses mots dans tout le texte (hors mots vides), et les 2 meilleures sont gardées dans leur ordre. On ajoute les mots-clés, le nombre de présents, la note moyenne, la note de l’agriculteur, et la suite logique (même thème, niveau supérieur ou égal).
+
+**Sécurité** : réservé aux agriculteurs, jeton CSRF sur chaque message, 300 caractères au plus, 8 messages par minute au plus, texte affiché avec `textContent` (pas d’injection HTML).
+
+## Métier avancé : calendrier mensuel
+
+- Route `formations_calendrier&mois=AAAA-MM` : grille du lundi au dimanche, mois précédent / suivant, aujourd’hui en évidence, couleur par thème, formations « inscrit », « complet » ou « passée » distinguées. Sur téléphone, la grille devient une liste.
+- `FormationController::calendrierMois()` : une requête sur le mois, formations regroupées par jour.
+- Route `formation_ics&id=` : fichier `.ics` (iCalendar) pour ajouter la formation à l’agenda du téléphone.
+- Les formulaires de formation (vendeur et admin) ont deux champs de plus : **niveau** (liste) et **programme** (facultatif, 30 à 3 000 caractères), contrôlés en JavaScript et en PHP.
+
+| # | Scénario | Résultat attendu |
+|---|---|---|
+| 8 | Karim écrit « Je suis débutant, que me conseilles-tu ? » | 3 formations de niveau Débutant d’abord, avec leurs raisons |
+| 9 | Karim écrit « Résume ma dernière formation » | Résumé de « Compost et engrais naturels » + suite logique |
+| 10 | Message vide ou de plus de 300 caractères | Message d’erreur, rien n’est enregistré |
+| 11 | Calendrier, mois de décembre 2026 | Formations le 15, le 17 et le 22 |
+| 12 | Admin enregistre une formation avec le niveau « expert » (F12) | « Choisissez un niveau de la liste. » |

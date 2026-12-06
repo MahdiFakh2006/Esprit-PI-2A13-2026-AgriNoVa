@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-date_default_timezone_set('Africa/Tunis')
+date_default_timezone_set('Africa/Tunis');
     
 // --------------------------------------------------------------
 // 1. Configuration sécurisée de la session (AVANT session_start)
@@ -46,31 +46,42 @@ require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/UserController.php';
 require_once __DIR__ . '/controllers/MaladieController.php';
 require_once __DIR__ . '/controllers/AnalyseController.php';
+require_once __DIR__ . '/controllers/DemandeMaladieController.php';
+require_once __DIR__ . '/controllers/StatistiqueMaladieController.php'; // M3 : statistiques des maladies probables   // M3 : demandes d'ajout de maladie
 require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
 require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
 require_once __DIR__ . '/controllers/InscriptionController.php';
+require_once __DIR__ . '/controllers/ChatbotFormationController.php'; // M6 : assistant IA des formations
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
 require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Location d’équipements
 require_once __DIR__ . '/controllers/ReservationController.php';
+require_once __DIR__ . '/controllers/ArbreController.php';       // Module 7 : Adopte un olivier
+require_once __DIR__ . '/controllers/ParrainageController.php';
+require_once __DIR__ . '/controllers/DashboardController.php';    // Tableau de bord du Back Office
 
 $authController = new AuthController();
 $userController = new UserController($authController);
 $maladieController = new MaladieController();
 $analyseController = new AnalyseController($maladieController);
+$demandeMaladieController = new DemandeMaladieController();
+$statsMaladieController = new StatistiqueMaladieController();
 $biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
 $commandeController = new CommandeController();
 $formationController = new FormationController();
 $inscriptionController = new InscriptionController();
+$chatbotController = new ChatbotFormationController();
 $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
 $equipementController = new EquipementController();
 $reservationController = new ReservationController($equipementController);
+$arbreController = new ArbreController(Database::getConnexion());
+$parrainageController = new ParrainageController(Database::getConnexion());
 $authController->syncSession(); // rôle et statut relus en base à chaque requête
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -85,8 +96,15 @@ switch ($action) {
 
     // ---------- Accueil : redirection selon l'état de connexion ----------
     case 'home':
-        header('Location: index.php?action=' . (AuthController::isAuthenticated() ? AuthController::homeAction() : 'login'));
+        header('Location: index.php?action=' . (AuthController::currentRole() === 'admin' ? 'admin' : 'accueil'));
         exit;
+
+    // ---------- Page d'accueil publique (visiteur) ----------
+    case 'accueil':
+        // Page d'accueil du site, pour les visiteurs comme pour les comptes connectés
+        $prochaines = array_slice($formationController->calendrier([])['formations'], 0, 3);   // vraies formations (M6)
+        require __DIR__ . '/views/accueil.php';
+        break;
 
     // ---------- Inscription ----------
     case 'register':
@@ -119,6 +137,7 @@ switch ($action) {
         if ($isPost) {
             $errors = $authController->login($_POST);
             if (!$errors) {
+                AuthController::flash('success', 'Bienvenue ' . ($_SESSION['user_name'] ?? '') . ' : vous êtes connecté(e).');
                 header('Location: index.php?action=' . AuthController::homeAction());
                 exit;
             }
@@ -310,6 +329,12 @@ switch ($action) {
     case 'admin':
         AuthController::requireRole('admin');
         $stats = $userController->stats();
+        $dashboard = new DashboardController();
+        $kpi = $dashboard->indicateurs();
+        $activite = $dashboard->activite((string) ($_GET['periode'] ?? '30j'));
+        $aTraiter = $dashboard->aTraiter();
+        $etatModules = $dashboard->modules($kpi);
+        $recents = $dashboard->recents();
         require __DIR__ . '/views/admin_space.php';
         break;
 
@@ -317,6 +342,8 @@ switch ($action) {
     case 'admin_users':
         AuthController::requireRole('admin');
         $result = $userController->search($_GET);
+        $stats = $userController->stats();
+        $fiche = isset($_GET['voir']) ? $userController->find((int) $_GET['voir']) : ($result['users'][0] ?? null);
         require __DIR__ . '/views/admin_users.php';
         break;
 
@@ -401,6 +428,9 @@ switch ($action) {
             $old = $_POST;
         }
         $cultures = $maladieController->cultures();
+        $recentes = $analyseController->mesAnalyses(AuthController::currentUserId());
+        $derniere = $recentes[0] ?? null;
+        $maladieDerniere = ($derniere && $derniere->getIdMaladie()) ? $maladieController->find($derniere->getIdMaladie()) : null;
         require __DIR__ . '/views/diagnostic.php';
         break;
 
@@ -415,6 +445,62 @@ switch ($action) {
         $maladie = $analyse->getIdMaladie() ? $maladieController->find($analyse->getIdMaladie()) : null;
         require __DIR__ . '/views/resultat_analyse.php';
         break;
+
+    // ---------- FRONT OFFICE : demandes d'ajout de maladie (agriculteur) ----------
+    case 'mes_demandes_maladie':
+        AuthController::requireRole('agriculteur');
+        $demandes = $demandeMaladieController->mesDemandes(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_demandes_maladie.php';
+        break;
+
+    case 'demande_maladie_new':
+    case 'demande_maladie_edit':
+        AuthController::requireRole('agriculteur');
+        $uid = AuthController::currentUserId();
+        $editDemande = null;
+        if ($action === 'demande_maladie_edit') {
+            $editDemande = $demandeMaladieController->findForOwner((int) ($_GET['id'] ?? 0), $uid);
+            if ($editDemande === null || !$editDemande->isModifiable()) {
+                AuthController::flash('error', $editDemande ? 'Cette demande a déjà été traitée.' : 'Demande introuvable.');
+                header('Location: index.php?action=mes_demandes_maladie');
+                exit;
+            }
+        }
+        $errors = [];
+        // Proposition depuis une analyse : culture et photo reprises de l'analyse
+        $analyseOrigine = null;
+        if (!$editDemande && isset($_GET['analyse'])) {
+            $analyseOrigine = $analyseController->findForOwner((int) $_GET['analyse'], $uid);
+        }
+        $old = $editDemande ? [
+            'nom' => $editDemande->getNom(), 'culture' => $editDemande->getCulture(),
+            'symptomes' => $editDemande->getSymptomes(), 'couleur_symptome' => (string) $editDemande->getCouleurSymptome(),
+        ] : ['culture' => $analyseOrigine ? $analyseOrigine->getCulture() : '', 'id_analyse' => $analyseOrigine ? (string) $analyseOrigine->getId() : ''];
+        if ($isPost) {
+            $errors = $editDemande
+                ? $demandeMaladieController->update($editDemande->getId(), $_POST, $uid)
+                : $demandeMaladieController->create($_POST, $uid);
+            if (!$errors) {
+                AuthController::flash('success', $editDemande ? 'Demande modifiée.' : 'Demande envoyée : l’administrateur va l’examiner.');
+                header('Location: index.php?action=mes_demandes_maladie');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $cultures = $maladieController->cultures();
+        require __DIR__ . '/views/demande_maladie_form.php';
+        break;
+
+    case 'demande_maladie_delete':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $demandeMaladieController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Demande supprimée.');
+        header('Location: index.php?action=mes_demandes_maladie');
+        exit;
 
     case 'mes_analyses':
         AuthController::requireRole('agriculteur');
@@ -484,11 +570,85 @@ switch ($action) {
         exit;
 
     // ---------- BACK OFFICE : analyses et statistiques ----------
+    // ---------- BACK OFFICE : demandes d'ajout de maladie ----------
+    case 'admin_demandes_maladie':
+    case 'admin_demande_accepter':
+    case 'admin_demande_refuser':
+        AuthController::requireRole('admin');
+        $errors = [];
+        $old = [];
+        if ($action !== 'admin_demandes_maladie') {
+            if (!$isPost) {
+                http_response_code(405);
+                exit('Méthode non autorisée.');
+            }
+            $idDemande = (int) ($_POST['id'] ?? 0);
+            $errors = $action === 'admin_demande_accepter'
+                ? $demandeMaladieController->accepter($idDemande, $_POST)
+                : $demandeMaladieController->refuser($idDemande, $_POST);
+            if (!$errors) {
+                AuthController::flash('success', $action === 'admin_demande_accepter'
+                    ? 'Demande acceptée : la maladie est ajoutée au catalogue et reconnue par le diagnostic.'
+                    : 'Demande refusée : l’agriculteur verra votre motif.');
+                header('Location: index.php?action=admin_demandes_maladie');
+                exit;
+            }
+            if (isset($errors['global'])) {
+                AuthController::flash('error', $errors['global']);
+            }
+            $_GET['voir'] = $idDemande;
+            $old = $_POST;
+        }
+        $result = $demandeMaladieController->search($_GET);
+        $detail = isset($_GET['voir']) ? $demandeMaladieController->find((int) $_GET['voir']) : ($result['demandes'][0] ?? null);
+        $nbEnAttente = $demandeMaladieController->countEnAttente();
+        require __DIR__ . '/views/admin_demandes_maladie.php';
+        break;
+
+    case 'admin_demande_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $demandeMaladieController->delete((int) ($_POST['id'] ?? 0), $_POST, null);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Demande supprimée.');
+        header('Location: index.php?action=admin_demandes_maladie');
+        exit;
+
+    // ---------- M3 métier avancé : statistiques des maladies probables ----------
+    case 'admin_stats_maladies':
+    case 'admin_stats_maladies_csv':
+        AuthController::requireRole('admin');
+        $f = $statsMaladieController->filtres($_GET);
+        $tb = $statsMaladieController->tableauDeBord($f);
+        if ($action === 'admin_stats_maladies_csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="statistiques-maladies-' . date('Y-m-d') . '.csv"');
+            echo StatistiqueMaladieController::csv($tb['classement']);
+            exit;
+        }
+        $culturesListe = $statsMaladieController->cultures();
+        require __DIR__ . '/views/admin_stats_maladies.php';
+        break;
+
+    case 'stats_maladies':
+        AuthController::requireRole('agriculteur');
+        $uid = AuthController::currentUserId();
+        $f = $statsMaladieController->filtres($_GET, $uid);
+        $tb = $statsMaladieController->tableauDeBord($f, $uid);
+        $culturesListe = $statsMaladieController->cultures($uid);
+        $circulation = $statsMaladieController->enCirculation(3);
+        require __DIR__ . '/views/stats_maladies.php';
+        break;
+
     case 'admin_analyses':
         AuthController::requireRole('admin');
         $result = $analyseController->search($_GET);
         $stats = $analyseController->stats();
         $cultures = $maladieController->cultures();
+        $detail = isset($_GET['voir']) ? $analyseController->find((int) $_GET['voir']) : ($result['analyses'][0] ?? null);
+        $maladieDetail = ($detail && $detail->getIdMaladie()) ? $maladieController->find($detail->getIdMaladie()) : null;
         require __DIR__ . '/views/admin_analyses.php';
         break;
 
@@ -540,7 +700,7 @@ switch ($action) {
         $errors = [];
         $old = ['etat' => 'disponible', 'caution' => '0'];
         if ($isPost) {
-            $errors = $equipementController->create($_POST, AuthController::currentUserId());
+            $errors = $equipementController->create($_POST, AuthController::currentUserId(), $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement ajouté.');
                 header('Location: index.php?action=mes_equipements');
@@ -568,7 +728,7 @@ switch ($action) {
             'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
             'etat' => $editEquipement->getEtat()];
         if ($isPost) {
-            $errors = $equipementController->update($id, $_POST, AuthController::currentUserId());
+            $errors = $equipementController->update($id, $_POST, AuthController::currentUserId(), $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement modifié.');
                 header('Location: index.php?action=mes_equipements');
@@ -667,6 +827,7 @@ switch ($action) {
         AuthController::requireRole('vendeur');
         $reservationController->syncStatuts();
         $result = $reservationController->listForVendeur(AuthController::currentUserId(), $_GET);
+        $stats = $reservationController->stats(AuthController::currentUserId());
         require __DIR__ . '/views/reservations_recues.php';
         break;
 
@@ -692,7 +853,7 @@ switch ($action) {
         $errors = [];
         $old = ['etat' => 'disponible', 'caution' => '0'];
         if ($isPost) {
-            $errors = $equipementController->create($_POST, null);
+            $errors = $equipementController->create($_POST, null, $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement ajouté.');
                 header('Location: index.php?action=admin_equipements');
@@ -718,7 +879,7 @@ switch ($action) {
             'tarif_jour' => (string) $editEquipement->getTarifJour(), 'caution' => (string) $editEquipement->getCaution(),
             'etat' => $editEquipement->getEtat(), 'id_vendeur' => (string) $editEquipement->getIdVendeur()];
         if ($isPost) {
-            $errors = $equipementController->update($id, $_POST, null);
+            $errors = $equipementController->update($id, $_POST, null, $_FILES);
             if (!$errors) {
                 AuthController::flash('success', 'Équipement modifié.');
                 header('Location: index.php?action=admin_equipements');
@@ -743,6 +904,10 @@ switch ($action) {
         $reservationController->syncStatuts();
         $result = $reservationController->listAll($_GET);
         $stats = $reservationController->stats();
+        $parc = $equipementController->stats();
+        $moisDebut = date('Y-m-01');
+        $moisFin = date('Y-m-t');
+        $planning = $reservationController->planning($moisDebut, $moisFin);
         require __DIR__ . '/views/admin_reservations.php';
         break;
 
@@ -769,6 +934,11 @@ switch ($action) {
     // ---------- FRONT OFFICE : catalogue, fiche produit, comparaison (agriculteur, vendeur) ----------
     case 'catalogue':
         AuthController::requireRole('agriculteur', 'vendeur');
+        // Recherche « Louer » de la page d'accueil : catalogue des équipements à louer
+        if (($_GET['mode'] ?? '') === 'location') {
+            header('Location: index.php?action=equipements&q=' . rawurlencode((string) ($_GET['q'] ?? '')));
+            exit;
+        }
         $result = $produitController->search($_GET, null, ProduitController::PER_PAGE_CATALOGUE);
         $categories = $categorieController->all();
         $canBuy = AuthController::hasRole('agriculteur');
@@ -1098,6 +1268,53 @@ switch ($action) {
         require __DIR__ . '/views/formations.php';
         break;
 
+    // ---------- M6 métier avancé : calendrier mensuel + ajout à l'agenda (.ics) ----------
+    case 'formations_calendrier':
+        AuthController::requireRole('agriculteur', 'vendeur');
+        $cal = $formationController->calendrierMois((string) ($_GET['mois'] ?? date('Y-m')), AuthController::currentUserId());
+        require __DIR__ . '/views/formations_calendrier.php';
+        break;
+
+    case 'formation_ics':
+        AuthController::requireRole('agriculteur', 'vendeur', 'admin');
+        $formation = $formationController->find((int) ($_GET['id'] ?? 0));
+        if ($formation === null || $formation->getStatut() !== 'validee') {
+            http_response_code(404);
+            require __DIR__ . '/views/error_404.php';
+            exit;
+        }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="formation-agrinova-' . $formation->getId() . '.ics"');
+        echo FormationController::ics($formation);
+        exit;
+
+    // ---------- M6 outil IA : assistant des formations (réponse JSON au JavaScript) ----------
+    case 'formation_chatbot':
+        AuthController::requireRole('agriculteur');
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$isPost) {
+            http_response_code(405);
+            echo json_encode(['erreur' => 'Méthode non autorisée.']);
+            exit;
+        }
+        $reponse = $chatbotController->repondre(AuthController::currentUserId(), $_POST);
+        if (isset($reponse['erreur'])) {
+            http_response_code(422);
+        }
+        echo json_encode($reponse, JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'formation_chatbot_effacer':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $chatbotController->effacer(AuthController::currentUserId(), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Conversation effacée.');
+        header('Location: index.php?action=formations');
+        exit;
+
     case 'formation_detail':
         AuthController::requireRole('agriculteur', 'vendeur');
         $formation = $formationController->find((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
@@ -1179,6 +1396,7 @@ switch ($action) {
             'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
             'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
             'places_max' => (string) $editFormation->getPlacesMax(),
+            'niveau' => $editFormation->getNiveau(), 'programme' => (string) $editFormation->getProgramme(),
         ] : [];
         if ($isPost) {
             $errors = $editFormation
@@ -1226,6 +1444,8 @@ switch ($action) {
         AuthController::requireRole('admin');
         $result = $formationController->search($_GET);
         $stats = $formationController->stats();
+        $selection = isset($_GET['voir']) ? $formationController->find((int) $_GET['voir']) : ($result['formations'][0] ?? null);
+        $inscritsSelection = $selection ? $inscriptionController->inscritsDe($selection->getId()) : [];
         require __DIR__ . '/views/admin_formations.php';
         break;
 
@@ -1246,6 +1466,7 @@ switch ($action) {
             'titre' => $editFormation->getTitre(), 'theme' => $editFormation->getTheme(),
             'date_formation' => date('Y-m-d\TH:i', strtotime($editFormation->getDateFormation())),
             'places_max' => (string) $editFormation->getPlacesMax(), 'id_formateur' => (string) $editFormation->getIdFormateur(),
+            'niveau' => $editFormation->getNiveau(), 'programme' => (string) $editFormation->getProgramme(),
         ] : [];
         if ($isPost) {
             $errors = $editFormation
@@ -1400,6 +1621,7 @@ switch ($action) {
             exit;
         }
         $reponses = $reponseController->listByReclamation($rec->getId());
+        $tickets = $reclamationController->search(['sort' => 'statut'])['items'];
         require __DIR__ . '/views/admin_reclamation_detail.php';
         break;
 
@@ -1454,6 +1676,33 @@ switch ($action) {
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Réponse supprimée.');
         header('Location: index.php?action=admin_reclamation_detail&id=' . (int) ($_POST['id_reclamation'] ?? 0));
         exit;
+
+    // =====================================================================
+    // MODULE 7 : ADOPTE UN OLIVIER
+    // =====================================================================
+    // ---------- FRONT OFFICE ----------
+    case 'oliviers':
+        $arbreController->catalogue();
+        break;
+    case 'arbre_detail':
+        $arbreController->detail();
+        break;
+    case 'mes_arbres':
+        $arbreController->mesArbres();
+        break;
+    case 'parrainer':
+        $parrainageController->parrainer();
+        break;
+    case 'mes_parrainages':
+        $parrainageController->mesParrainages();
+        break;
+    // ---------- BACK OFFICE ----------
+    case 'admin_arbres':
+        $arbreController->adminArbres();
+        break;
+    case 'admin_parrainages':
+        $parrainageController->adminParrainages();
+        break;
 
     default:
         http_response_code(404);

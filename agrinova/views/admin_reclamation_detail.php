@@ -2,93 +2,92 @@
 /**
  * views/admin_reclamation_detail.php — BACK OFFICE : traiter une réclamation
  * (lire, répondre, changer le statut, modifier / supprimer une réponse).
- * Attend : $rec (ReclamationModel), $reponses (ReponseModel[]), $errors, $old, $csrfToken
+ * Attend : $rec (ReclamationModel), $reponses (ReponseModel[]), $tickets (ReclamationModel[]), $errors, $old, $csrfToken
  */
-$title = 'Réclamation #' . $rec->getId();
+$title = 'Réclamations';
 $active = 'm5';
+$subtitle = 'Module 5 · boîte de réception du support, réponses et suivi des statuts';
+$topActions = '<a class="btn" href="index.php?action=admin_reclamations">← Toutes les réclamations</a>';
 $next = ReclamationController::nextStatuts($rec->getStatut());
 $isClosed = $rec->getStatut() === 'cloturee';
 ob_start();
 ?>
-<p><a href="index.php?action=admin_reclamations">← Toutes les réclamations</a></p>
+<div class="inbox">
+    <nav class="inbox-list" aria-label="Tickets">
+        <?php foreach ($tickets as $t): ?>
+            <a class="inbox-item <?= $t->getId() === $rec->getId() ? 'active' : '' ?>" href="index.php?action=admin_reclamation_detail&amp;id=<?= e($t->getId()) ?>">
+                <span class="inbox-top"><b><?= e($t->getAuteurNom()) ?></b><small><?= e(date('d/m', strtotime($t->getDateCreation()) ?: time())) ?></small></span>
+                <span class="inbox-subject"><?= e($t->getSujet()) ?></span>
+                <span class="inbox-meta"><span class="status status-<?= e($t->getStatut()) ?>"><?= e(ReclamationController::statutLabel($t->getStatut())) ?></span><small>#<?= e($t->getId()) ?> · <?= e(ReclamationController::categorieLabel($t->getCategorie())) ?></small></span>
+            </a>
+        <?php endforeach; ?>
+    </nav>
 
-<div class="admin-grid">
-    <section class="panel">
-        <h2><?= e($rec->getSujet()) ?></h2>
-        <table class="info">
-            <tr><th>Client</th><td><?= e($rec->getAuteurNom()) ?><br><small class="muted"><?= e($rec->getAuteurEmail()) ?></small></td></tr>
-            <tr><th>Catégorie</th><td><?= e(ReclamationController::categorieLabel($rec->getCategorie())) ?></td></tr>
-            <tr><th>Déposée le</th><td><?= e(date('d/m/Y à H:i', strtotime($rec->getDateCreation()) ?: time())) ?></td></tr>
-            <tr><th>Statut</th><td><span class="status status-<?= e($rec->getStatut()) ?>"><?= e(ReclamationController::statutLabel($rec->getStatut())) ?></span></td></tr>
-        </table>
-        <p class="msg-text"><?= nl2br(e($rec->getDescription())) ?></p>
+    <section class="inbox-conv" aria-label="Conversation">
+        <header class="inbox-head">
+            <div>
+                <small>#<?= e($rec->getId()) ?> · <?= e(ReclamationController::categorieLabel($rec->getCategorie())) ?> · <?= e($rec->getAuteurNom()) ?> (<?= e($rec->getAuteurEmail()) ?>)</small>
+                <h2><?= e($rec->getSujet()) ?></h2>
+            </div>
+            <?php if ($next): ?>
+                <form method="post" action="index.php?action=admin_reclamation_status" class="inbox-status">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="id" value="<?= e($rec->getId()) ?>">
+                    <span class="status status-<?= e($rec->getStatut()) ?>"><?= e(ReclamationController::statutLabel($rec->getStatut())) ?></span>
+                    <select name="statut" aria-label="Changer le statut">
+                        <?php foreach ($next as $cle): ?>
+                            <option value="<?= e($cle) ?>"><?= e(ReclamationController::statutLabel($cle)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn-small btn-dark">Changer</button>
+                </form>
+            <?php else: ?>
+                <span class="status status-<?= e($rec->getStatut()) ?>"><?= e(ReclamationController::statutLabel($rec->getStatut())) ?></span>
+            <?php endif; ?>
+        </header>
 
-        <?php if ($next): ?>
-            <form method="post" action="index.php?action=admin_reclamation_status" class="status-form">
-                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                <input type="hidden" name="id" value="<?= e($rec->getId()) ?>">
-                <label for="statut">Faire avancer le statut</label>
-                <select id="statut" name="statut">
-                    <?php foreach ($next as $cle): ?>
-                        <option value="<?= e($cle) ?>"><?= e(ReclamationController::statutLabel($cle)) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="btn btn-dark">Changer le statut</button>
-            </form>
-        <?php else: ?>
-            <p class="muted">Réclamation clôturée : le statut ne peut plus changer.</p>
-        <?php endif; ?>
-    </section>
-
-    <section class="panel">
-        <h2>Fil de réponses (<?= count($reponses) ?>)</h2>
-        <?php if (!$reponses): ?>
-            <p class="muted">Aucune réponse pour le moment.</p>
-        <?php endif; ?>
-        <div class="thread">
+        <div class="inbox-thread">
+            <article class="bubble bubble-client">
+                <p class="msg-text"><?= nl2br(e($rec->getDescription())) ?></p>
+                <small><?= e($rec->getAuteurNom()) ?> · <?= e(date('d/m/Y à H:i', strtotime($rec->getDateCreation()) ?: time())) ?></small>
+            </article>
             <?php foreach ($reponses as $p): ?>
-                <article class="msg msg-staff">
-                    <header>
-                        <b><?= e($p->getAuteurNom()) ?></b>
-                        <small class="muted"><?= e(date('d/m/Y à H:i', strtotime($p->getDateReponse()) ?: time())) ?></small>
-                    </header>
+                <article class="bubble bubble-staff">
                     <p class="msg-text"><?= nl2br(e($p->getMessage())) ?></p>
-                    <div class="actions">
-                        <a class="btn btn-small" href="index.php?action=admin_reponse_edit&amp;id=<?= e($p->getId()) ?>">Modifier</a>
-                        <form method="post" action="index.php?action=admin_reponse_delete" class="inline"
-                              data-confirm="Supprimer cette réponse ?">
-                            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                            <input type="hidden" name="id" value="<?= e($p->getId()) ?>">
-                            <input type="hidden" name="id_reclamation" value="<?= e($rec->getId()) ?>">
-                            <button type="submit" class="btn btn-small btn-danger">Supprimer</button>
-                        </form>
-                    </div>
+                    <small><?= e($p->getAuteurNom()) ?> · <?= e(date('d/m/Y à H:i', strtotime($p->getDateReponse()) ?: time())) ?>
+                        · <a href="index.php?action=admin_reponse_edit&amp;id=<?= e($p->getId()) ?>">Modifier</a></small>
+                    <form method="post" action="index.php?action=admin_reponse_delete" class="bubble-del" data-confirm="Supprimer cette réponse ?">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                        <input type="hidden" name="id" value="<?= e($p->getId()) ?>">
+                        <input type="hidden" name="id_reclamation" value="<?= e($rec->getId()) ?>">
+                        <button type="submit" aria-label="Supprimer cette réponse">Supprimer</button>
+                    </form>
                 </article>
             <?php endforeach; ?>
         </div>
 
-        <?php if ($isClosed): ?>
-            <p class="muted">Réclamation clôturée : il n’est plus possible de répondre.</p>
-        <?php else: ?>
-            <?php if (!empty($errors['global'])): ?><div class="alert alert-error"><?= e($errors['global']) ?></div><?php endif; ?>
-            <form method="post" action="index.php?action=admin_reclamation_reply" class="js-validate" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                <input type="hidden" name="id_reclamation" value="<?= e($rec->getId()) ?>">
-                <div class="field">
-                    <label for="message">Votre réponse au client</label>
-                    <textarea id="message" name="message" rows="5" class="<?= invalid($errors, 'message') ?>"
-                              data-rules="required|minlen:<?= ReponseController::MSG_MIN ?>|maxlen:<?= ReponseController::MSG_MAX ?>"
-                              maxlength="<?= ReponseController::MSG_MAX ?>"><?= old($old, 'message') ?></textarea>
-                    <?= fieldError($errors, 'message') ?>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
-                </div>
-            </form>
-            <?php if ($rec->getStatut() === 'ouverte'): ?>
-                <small class="hint">En répondant, la réclamation passe automatiquement « en cours ».</small>
+        <footer class="inbox-reply">
+            <?php if ($isClosed): ?>
+                <p class="muted">Réclamation clôturée : il n’est plus possible de répondre.</p>
+            <?php else: ?>
+                <?php if (!empty($errors['global'])): ?><div class="alert alert-error"><?= e($errors['global']) ?></div><?php endif; ?>
+                <form method="post" action="index.php?action=admin_reclamation_reply" class="js-validate" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="id_reclamation" value="<?= e($rec->getId()) ?>">
+                    <div class="field">
+                        <label for="message" class="sr-only">Votre réponse</label>
+                        <textarea id="message" name="message" rows="3" placeholder="Écrire une réponse à l’utilisateur…" class="<?= invalid($errors, 'message') ?>"
+                                  data-rules="required|minlen:<?= ReponseController::MSG_MIN ?>|maxlen:<?= ReponseController::MSG_MAX ?>"
+                                  maxlength="<?= ReponseController::MSG_MAX ?>"><?= old($old, 'message') ?></textarea>
+                        <?= fieldError($errors, 'message') ?>
+                    </div>
+                    <div class="inbox-reply-foot">
+                        <small class="muted"><?= $rec->getStatut() === 'ouverte' ? 'En répondant, la réclamation passe automatiquement « en cours ».' : 'La réponse est visible dans l’espace de l’utilisateur.' ?></small>
+                        <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
+                    </div>
+                </form>
             <?php endif; ?>
-        <?php endif; ?>
+        </footer>
     </section>
 </div>
 <?php

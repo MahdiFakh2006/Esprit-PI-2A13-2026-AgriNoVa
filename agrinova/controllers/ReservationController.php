@@ -266,6 +266,16 @@ class ReservationController
         return $this->lister([], [], $query);
     }
 
+    /** Back Office : réservations (hors refusées et annulées) qui touchent la période [debut, fin], pour le planning. */
+    public function planning(string $debut, string $fin): array
+    {
+        $stmt = $this->db->prepare(self::SELECT
+            . " WHERE r.statut IN ('en_attente', 'acceptee', 'terminee') AND r.date_debut <= :fin AND r.date_fin >= :debut
+                ORDER BY e.nom ASC, r.date_debut ASC");
+        $stmt->execute(['debut' => $debut, 'fin' => $fin]);
+        return array_map([ReservationModel::class, 'fromArray'], $stmt->fetchAll());
+    }
+
     // ==============================================================
     //CREATE
     // ==============================================================

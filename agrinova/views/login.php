@@ -3,6 +3,7 @@
  * views/login.php
  * Attend : $errors (array), $oldEmail (string), $csrfToken (string)
  */
+$bodyClass = 'auth';
 $title = 'Connexion';
 ob_start();
 ?>

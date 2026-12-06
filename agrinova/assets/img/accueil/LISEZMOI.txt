@@ -1,0 +1,11 @@
+Photos du diaporama de la page d'accueil (design de Mohamed Moalla)
+Les photos sont des fichiers LOCAUX : la sécurité du site (CSP) bloque les images venant d'autres sites.
+Téléchargez ces 5 photos Unsplash (licence Unsplash : usage gratuit) et enregistrez-les ici, sous ces noms exacts :
+
+slide-1.jpg  Pulvérisation  https://images.unsplash.com/photo-1713952160156-bb59cac789a9?auto=format&fit=crop&w=1600&q=80
+slide-2.jpg  Cartographie   https://images.unsplash.com/photo-1566678408000-b4ed750a936e?auto=format&fit=crop&w=1600&q=80
+slide-3.jpg  Capteurs       https://images.unsplash.com/photo-1584795962384-dce385272216?auto=format&fit=crop&w=1600&q=80
+slide-4.jpg  Irrigation     https://images.unsplash.com/photo-1784714487421-061210d4ed57?auto=format&fit=crop&w=1600&q=80
+slide-5.jpg  Location       https://images.unsplash.com/photo-1594771804886-a933bb2d609b?auto=format&fit=crop&w=1600&q=80
+
+Sans photo, la diapositive garde un fond vert dégradé : le site fonctionne quand même.

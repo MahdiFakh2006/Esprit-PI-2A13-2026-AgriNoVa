@@ -37,12 +37,31 @@ if ($dateValue !== '' && strpos($dateValue, ' ') !== false) {
 
 <div class="grid-2">
     <div class="field">
+        <label for="niveau">Niveau</label>
+        <select id="niveau" name="niveau" class="<?= invalid($errors, 'niveau') ?>" data-rules="required">
+            <option value="">— Choisir —</option>
+            <?php foreach (FormationController::NIVEAUX as $cle => $libelle): ?>
+                <option value="<?= e($cle) ?>" <?= ($old['niveau'] ?? '') === $cle ? 'selected' : '' ?>><?= e($libelle) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?= fieldError($errors, 'niveau') ?>
+    </div>
+    <div class="field">
         <label for="places_max">Nombre de places</label>
         <input type="number" id="places_max" name="places_max" value="<?= old($old, 'places_max') ?>" min="1" max="<?= FormationController::PLACES_MAX ?>"
                class="<?= invalid($errors, 'places_max') ?>" data-rules="required|integer|min:1|max:<?= FormationController::PLACES_MAX ?>">
         <?= fieldError($errors, 'places_max') ?>
     </div>
-    <?php if (isset($formateurs)): ?>
+</div>
+
+<div class="field">
+    <label for="programme">Programme (facultatif — utilisé par l’assistant pour résumer la formation)</label>
+    <textarea id="programme" name="programme" rows="5" maxlength="<?= FormationController::PROGRAMME_MAX ?>"
+              class="<?= invalid($errors, 'programme') ?>" data-rules="maxlen:<?= FormationController::PROGRAMME_MAX ?>"><?= old($old, 'programme') ?></textarea>
+    <?= fieldError($errors, 'programme') ?>
+</div>
+
+<?php if (isset($formateurs)): ?>
         <div class="field">
             <label for="id_formateur">Formateur (vendeur)</label>
             <select id="id_formateur" name="id_formateur" class="<?= invalid($errors, 'id_formateur') ?>" data-rules="required">
@@ -53,8 +72,7 @@ if ($dateValue !== '' && strpos($dateValue, ' ') !== false) {
             </select>
             <?= fieldError($errors, 'id_formateur') ?>
         </div>
-    <?php endif; ?>
-</div>
+<?php endif; ?>
 
 <div class="field">
     <label for="support_cours">Support de cours (PDF, 5 Mo maximum, facultatif)</label>

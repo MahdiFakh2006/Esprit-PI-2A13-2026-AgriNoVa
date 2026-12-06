@@ -10,7 +10,7 @@ $formAction = $isEdit ? 'index.php?action=admin_formation_edit&id=' . $editForma
 $supportActuel = $isEdit ? $editFormation->getSupportCours() : null;
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <section class="panel form-panel f-form">
     <?php if (!$isEdit): ?><p class="muted">Une formation ajoutée par l’administrateur est directement validée.</p><?php endif; ?>

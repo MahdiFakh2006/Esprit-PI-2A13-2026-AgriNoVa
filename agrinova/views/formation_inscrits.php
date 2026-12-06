@@ -9,7 +9,7 @@ $active = 'm6';
 $jourPasse = date('Y-m-d', strtotime($formation->getDateFormation())) <= date('Y-m-d');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/formations.css">
+<link rel="stylesheet" href="<?= asset('assets/css/formations.css') ?>">
 
 <p><a href="index.php?action=<?= $isAdmin ? 'admin_formations' : 'formation_proposer' ?>">← Retour aux formations</a></p>
 

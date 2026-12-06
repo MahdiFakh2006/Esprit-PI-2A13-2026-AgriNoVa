@@ -1,13 +1,13 @@
 /* assets/css/diagnostic.css — Module 3 : Diagnostic IA */
-.diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; align-items: start; }
+.diag-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2em; align-items: stretch; margin-bottom: 1.2em; }
 .diag-preview[hidden] { display: none; }
 .diag-images { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
 .diag-images figure { margin: 0; }
-.diag-images img, .diag-images canvas { width: 100%; height: auto; border-radius: 10px; border: 2px solid var(--line); display: block; }
+.diag-images img, .diag-images canvas { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .diag-images figcaption { font-size: .8rem; color: var(--muted); text-align: center; margin-top: .2em; }
 
 .diag-result { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 1.6em; align-items: start; }
-.diag-result-photo img { width: 100%; border-radius: var(--radius); border: 2px solid var(--ink); }
+.diag-result-photo img { width: 100%; border-radius: var(--radius); border: 1px solid var(--line); }
 .diag-result-text h1 { margin: .2em 0 .3em; }
 .diag-result-text h3 { margin: 1em 0 .2em; font-size: 1rem; }
 .diag-meter { display: grid; grid-template-columns: auto 1fr auto; gap: .6em; align-items: center; margin: 1.2em 0; }
@@ -32,11 +32,11 @@
 .diag-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 
 .m3-tabs { display: flex; gap: .5em; margin-bottom: 1em; }
-.m3-tabs a { padding: .4em 1em; border: 2px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; }
+.m3-tabs a { padding: .4em 1em; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; }
 .m3-tabs a.active { background: var(--mint); }
 
 .card-link { display: block; text-decoration: none; color: inherit; transition: transform .1s, box-shadow .1s; }
-.card-link:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
+.card-link:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .card-link small { color: var(--green); font-weight: 700; }
 
 @media (max-width: 800px) { .diag-grid, .diag-result { grid-template-columns: 1fr; } }
@@ -44,3 +44,126 @@
 /* Aperçu : colonne des pourcentages plus large (« 100 %» sur une ligne) */
 #diag-barres .bar-row { grid-template-columns: 120px 1fr 56px; }
 #diag-barres .bar-value { white-space: nowrap; }
+
+/* Charte « AgriNoVa Pro » : onglets et pastilles */
+.m3-tabs a.active { background: var(--deep); border-color: var(--deep); color: #fff; }
+.diag-dot { border-color: rgba(11, 20, 16, .25); }
+
+/* Écran « Diagnostic de vos cultures » (maquette) */
+.diag-title { margin: .2em 0 .7em; }
+.diag-new { margin: 0; }
+.diag-new h2 { font-size: 1.3rem; margin-bottom: .8em; }
+.diag-label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: .35em; }
+.diag-drop, .field .diag-drop { display: flex; flex-direction: column; align-items: center; gap: .45em; padding: 1.6em 1em; text-align: center; background: var(--cream); border: 1.5px dashed #C9CFC9; border-radius: 12px; cursor: pointer; }
+.diag-drop:hover { border-color: var(--deep); }
+.diag-drop-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--mint-soft); color: var(--deep); }
+.diag-drop-icon svg { width: 22px; height: 22px; }
+.diag-drop small, .diag-drop b { display: block; }
+.diag-drop small { color: var(--muted); font-size: .8rem; }
+.diag-drop input[type=file] { max-width: 100%; font-size: .85rem; margin-top: .3em; }
+.diag-note { margin: 0 0 .9em; padding: .7em .9em; border-radius: 10px; background: var(--lilac); color: #4B2160; font-size: .82rem; }
+.diag-last { display: flex; flex-direction: column; gap: 1.1em; padding: 1.5em; border-radius: var(--radius); color: #fff;
+    background: radial-gradient(120% 80% at 80% 0%, #1D5C40 0%, transparent 60%), linear-gradient(160deg, #0F3B27, #071A11); box-shadow: var(--shadow); }
+.diag-last-head { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: #B5C7BC; }
+.diag-last-tag { display: inline-flex; align-items: center; gap: .45em; padding: .25em .75em; border-radius: 999px; background: rgba(255, 255, 255, .08); color: #8FE3B5; font-weight: 700; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.diag-last-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #8FE3B5; }
+.diag-last-main { display: grid; grid-template-columns: 150px 1fr; gap: 1.2em; align-items: center; }
+.diag-last-main img { width: 150px; height: 130px; object-fit: cover; border-radius: 14px; background: #fff; }
+.diag-last-kicker { margin: 0; font-size: .82rem; color: #B5C7BC; }
+.diag-last-name { margin: .1em 0 .35em; font-family: var(--font-title); font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
+.diag-last-conf { display: flex; justify-content: space-between; font-size: .82rem; color: #B5C7BC; }
+.diag-last-conf b { color: #fff; }
+.diag-last-bar { display: block; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: .3em; }
+.diag-last-bar span { display: block; height: 100%; border-radius: inherit; background: var(--mint); }
+.diag-last-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+.diag-last-boxes > div { padding: .85em 1em; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .08); }
+.diag-last-boxes b { display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #8FE3B5; margin-bottom: .3em; }
+.diag-last-boxes p { margin: 0; font-size: .88rem; line-height: 1.5; }
+.diag-last-actions { display: flex; flex-wrap: wrap; gap: .6em; margin-top: auto; }
+.diag-last-actions .btn-primary { background: var(--mint); color: var(--forest); border-color: var(--mint); }
+.diag-last-actions .btn-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .3); }
+.diag-history .badge { border: 0; }
+@media (max-width: 900px) { .diag-grid, .diag-last-boxes { grid-template-columns: 1fr; } .diag-last-main { grid-template-columns: 1fr; } }
+
+/* Back Office : détail d'une analyse (maquette « Analyses IA ») */
+.an-photo { display: block; width: 100%; height: 190px; object-fit: cover; border-radius: 12px; background: #E8F0E4; margin-bottom: .9em; }
+.an-info { display: grid; grid-template-columns: 120px 1fr; gap: .35em .8em; margin: 0 0 1em; font-size: .88rem; }
+.an-info dt { color: var(--muted); }
+.an-info dd { margin: 0; font-weight: 600; }
+.an-box { padding: .8em 1em; border-radius: 10px; font-size: .85rem; margin-bottom: 1em; }
+.an-box b { display: block; margin-bottom: .2em; }
+.an-box-warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #F6D9A8; }
+.an-box-ok { background: var(--mint-soft); color: var(--deep); }
+.an-treat { margin: 0 0 1em; font-size: .88rem; }
+.an-treat small { display: block; color: var(--muted); }
+.m3-tabs { display: inline-flex; gap: .25em; padding: .25em; margin-bottom: 1.2em; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.m3-tabs a { padding: .4em .95em; border: 0; border-radius: 9px; text-decoration: none; color: var(--text-2); font-weight: 600; font-size: .88rem; }
+.m3-tabs a.active { background: var(--deep); color: #fff; }
+
+/* Demandes d'ajout de maladie (M3) */
+.dm-head { margin-top: 0; }
+.dm-en_attente { background: var(--amber-soft); color: var(--amber); border: 0; }
+.dm-acceptee { background: var(--mint-soft); color: var(--deep); border: 0; }
+.dm-refusee { background: var(--red-soft); color: var(--red); border: 0; }
+.dm-form { margin: 0 0 1em; padding-top: 1em; border-top: 1px solid var(--line-2); }
+.dm-form h3 { margin: 0 0 .7em; font-size: .95rem; }
+.diag-propose { margin: .8em 0 0; font-size: .88rem; }
+
+/* =====================================================================
+   M3 métier avancé — statistiques des maladies probables
+   ===================================================================== */
+.diag-history-links { display: inline-flex; gap: 1.2em; flex-wrap: wrap; }
+.sm-filtres { margin-bottom: 1.2em; }
+.table-wrap { overflow-x: auto; }
+.sm-table td, .sm-croise td { vertical-align: middle; }
+.sm-part { display: grid; grid-template-columns: 90px auto; gap: .5em; align-items: center; }
+
+.sm-grav { display: inline-block; font-size: .74rem; font-weight: 700; padding: .15em .65em; border-radius: 999px; }
+.sm-grav-faible { background: var(--mint-soft); color: var(--deep); }
+.sm-grav-moyenne { background: var(--amber-soft); color: var(--amber); }
+.sm-grav-elevee { background: var(--red-soft); color: var(--red); }
+
+.sm-tend { display: inline-block; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.sm-tend-up { color: var(--red); }
+.sm-tend-down { color: var(--green); }
+.sm-tend-new { padding: .15em .6em; border-radius: 999px; background: var(--lilac); color: var(--purple); }
+
+.sm-alertes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1em; margin-bottom: 1.2em; }
+.sm-alerte { padding: 1em 1.2em; border-radius: var(--radius); border: 1px solid; }
+.sm-alerte b { display: block; margin-bottom: .3em; }
+.sm-alerte p { margin: 0 0 .3em; font-size: .9rem; }
+.sm-alerte-danger { background: var(--red-soft); border-color: #F5C2BC; }
+.sm-alerte-danger b { color: var(--red); }
+.sm-alerte-warn { background: var(--amber-soft); border-color: #F6D9A8; }
+.sm-alerte-warn b { color: var(--amber); }
+.sm-conseil { color: var(--text-2); font-style: italic; }
+
+.sm-grille { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.2em; }
+@media (max-width: 900px) { .sm-grille { grid-template-columns: 1fr; } }
+.sm-chart { width: 100%; height: auto; display: block; }
+.sm-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.sm-saine { fill: #BFE3D3; }
+.sm-malade { fill: var(--red); }
+.sm-val { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.sm-mois { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.sm-legende { display: flex; gap: 1.2em; margin: .6em 0 0; font-size: .82rem; color: var(--text-2); }
+.sm-legende span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: .4em; vertical-align: -1px; }
+.sm-legende .l-malade::before { background: var(--red); }
+.sm-legende .l-saine::before { background: #BFE3D3; }
+.sm-risque-eleve { background: var(--red); }
+.sm-risque-moyen { background: #E67E22; }
+.sm-risque-faible { background: var(--green); }
+.sm-note { font-size: .8rem; }
+.sm-sous-titre { margin-top: 1.4em; }
+.sm-cellule { font-weight: 700; color: var(--red); }
+.sm-croise th, .sm-croise td { text-align: center; }
+.sm-croise th:first-child, .sm-croise td:first-child { text-align: left; }
+
+.sm-circulation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.5em; align-items: center; margin-bottom: 1.4em;
+    padding: 1.4em 1.6em; border-radius: 22px; background: linear-gradient(135deg, #0B1F15, #14382B); color: #fff; }
+.sm-circulation h2 { margin: .2em 0 0; font-family: var(--font-title); font-size: 1.5rem; color: #fff; }
+.sm-circ-tag { margin: 0; color: var(--mint); font-size: .82rem; font-weight: 700; }
+.sm-circulation ol { margin: 0; padding-left: 1.2em; display: grid; gap: .5em; }
+.sm-circulation li > span:not(.sm-grav) { color: rgba(234, 242, 238, .75); font-size: .88rem; margin-left: .3em; }
+.sm-circulation li .sm-grav { margin-left: .5em; }
+@media (max-width: 760px) { .sm-circulation { grid-template-columns: 1fr; } }

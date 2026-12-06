@@ -3,6 +3,7 @@
  * views/verify_email.php — saisie du code de vérification reçu par e-mail.
  * Attend : $pendingEmail (string), $errors (array), $csrfToken (string)
  */
+$bodyClass = 'auth';
 $title = 'Vérifier mon adresse e-mail';
 ob_start();
 ?>

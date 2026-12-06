@@ -202,3 +202,51 @@ uploads/analyses/                    # photos envoyées (ignorées par Git)
 | Résultat du diagnostic (Front Office) | Gestion des maladies (Back Office) |
 |---|---|
 | ![Résultat du diagnostic](../captures/m3-front.png) | ![Gestion des maladies](../captures/m3-back.png) |
+
+## Demandes d'ajout de maladie (3e entité du module)
+
+Quand le diagnostic ne reconnaît pas une maladie, l'agriculteur peut la **proposer** ; l'administrateur l'**accepte**
+(la maladie est créée dans le catalogue et reconnue par les analyses suivantes) ou la **refuse** avec un motif.
+
+- Table `demande_maladie` (`database/m3_demandes_maladie.sql`) : clés étrangères vers `utilisateur` (auteur, `ON DELETE CASCADE`),
+  `analyse` (photo d'origine, `ON DELETE SET NULL`) et `maladie` (maladie créée, `ON DELETE SET NULL`).
+- Fichiers : `models/DemandeMaladieModel.php`, `controllers/DemandeMaladieController.php`,
+  `views/demande_maladie_form.php`, `views/mes_demandes_maladie.php`, `views/admin_demandes_maladie.php`.
+- Front Office : `demande_maladie_new` (depuis un résultat « non identifié » ou douteux, la culture et la photo sont reprises),
+  `mes_demandes_maladie`, `demande_maladie_edit`, `demande_maladie_delete`.
+- Back Office : `admin_demandes_maladie` (onglet « Demandes des agriculteurs »), `admin_demande_accepter`, `admin_demande_refuser`, `admin_demande_delete`.
+
+Règles métier :
+1. La maladie proposée ne doit pas déjà exister pour cette culture, ni déjà attendre une réponse (même nom, même culture).
+2. 5 demandes en attente au plus par agriculteur.
+3. L'agriculteur ne modifie ou ne supprime sa demande que tant qu'elle est en attente.
+4. Accepter exige le traitement, la gravité et la couleur ; la création de la maladie et la mise à jour de la demande se font dans une **transaction**.
+5. Refuser exige un motif (5 à 255 caractères), affiché à l'agriculteur.
+
+## Métier avancé : statistiques des maladies probables
+
+| Élément | Fichier |
+|---|---|
+| Calculs (requêtes avec jointures et agrégats) | `controllers/StatistiqueMaladieController.php` |
+| Contenu commun (indicateurs, alertes, classement, graphiques) | `views/_stats_maladies.php` |
+| Back Office (onglet « Statistiques des maladies », export CSV) | `views/admin_stats_maladies.php` — routes `admin_stats_maladies`, `admin_stats_maladies_csv` |
+| Front Office (statistiques de l’agriculteur) | `views/stats_maladies.php` — route `stats_maladies` (liens depuis Diagnostic IA et Mes analyses) |
+
+Aucune nouvelle table : tout est calculé à partir de `analyse ⨝ maladie` (LEFT JOIN pour compter aussi les feuilles saines).
+
+- **Filtres** : période (30 jours, 3 mois, 12 mois, tout) et culture, contrôlés par liste blanche.
+- **Indicateurs** : nombre d’analyses, part avec une maladie probable, confiance moyenne, atteinte moyenne, cas de gravité élevée.
+- **Classement** : pour chaque maladie, nombre de cas, part, confiance et atteinte moyennes, gravité, dernière détection et **tendance** (cas des 30 derniers jours comparés aux 30 jours d’avant, calculés dans la même requête avec `SUM(CASE WHEN …)`).
+- **Alertes (règles métier)** : « en progression » si au moins 2 cas sur 30 jours et une hausse d’au moins 50 % (ou maladie nouvelle) ; « maladie grave détectée » pour une maladie de gravité élevée vue dans les 30 derniers jours. Le traitement conseillé de la maladie est rappelé.
+- **Graphiques** : évolution sur 6 mois (feuilles saines / malades, en SVG dessiné par PHP, sans bibliothèque externe), indice de risque par culture (part des cas malades × gravité moyenne, sur 100), répartition par niveau d’atteinte, tableau croisé culture × maladie.
+- **Front Office** : l’agriculteur ne voit que ses analyses, plus les 3 maladies qui circulent sur la plateforme (sans aucun nom d’agriculteur).
+- **Export CSV** (admin) : séparateur `;` et BOM UTF-8 pour Excel ; une cellule qui commence par `=`, `+`, `-` ou `@` est neutralisée (injection de formule).
+
+| # | Scénario | Résultat attendu |
+|---|---|---|
+| 1 | Admin ouvre « Statistiques des maladies » | Indicateurs, classement et graphiques des 3 derniers mois |
+| 2 | Filtre culture « Olivier », période « 30 derniers jours » | Seules les analyses d’olivier du mois sont comptées |
+| 3 | 2 analyses de Fumagine cette semaine, aucune le mois d’avant | Alerte « Fumagine (Olivier) en progression » |
+| 4 | Agriculteur tape `index.php?action=admin_stats_maladies` | Page 403 |
+| 5 | `periode=999` dans l’adresse | Revient à 3 mois (liste blanche) |
+| 6 | Export CSV | Fichier lisible dans Excel, accents corrects |

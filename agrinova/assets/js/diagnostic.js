@@ -41,6 +41,7 @@
         if (v > 0.78 && s < 0.18) return 'blanc';
         if (h >= 70 && h <= 170 && s > 0.18) return 'sain';
         if (h >= 42 && h < 70 && s > 0.30 && v > 0.40) return 'jaune';
+        if (h >= 60 && h <= 170 && s > 0.08 && v >= 0.25 && v <= 0.85) return 'sain';
         if ((h < 42 || h >= 330) && s > 0.20 && v <= 0.80) return 'brun';
         return 'autre';
     }
@@ -111,7 +112,7 @@
 
         const feuille = Object.values(compte).reduce((a, b) => a + b, 0);
         barres.innerHTML = '';
-        if (feuille / (largeur * hauteur) < 0.10) {
+        if (feuille / (largeur * hauteur) < 0.05) {
             barres.innerHTML = '<p class="alert alert-error">Aucune feuille détectée : prenez la photo plus près, sur un fond uni.</p>';
         } else {
             const atteinte = 100 * (feuille - compte.sain) / feuille;

@@ -10,7 +10,7 @@ $douteux   = $confiance < AnalyseController::SEUIL_CONFIANCE;
 $graviteLabel = MaladieController::GRAVITES[$analyse->getGraviteMaladie()] ?? '';
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/diagnostic.css">
+<link rel="stylesheet" href="<?= asset('assets/css/diagnostic.css') ?>">
 
 <section class="panel diag-result">
     <div class="diag-result-photo">
@@ -56,6 +56,9 @@ ob_start();
         <p>
             <a class="btn btn-primary" href="index.php?action=diagnostic">Nouvelle analyse</a>
             <a class="btn btn-ghost" href="index.php?action=mes_analyses">Mes analyses</a>
+            <?php if ($analyse->isInconnue() || $douteux): ?>
+                <a class="btn btn-ghost" href="index.php?action=demande_maladie_new&amp;analyse=<?= (int) $analyse->getId() ?>">Proposer la bonne maladie</a>
+            <?php endif; ?>
         </p>
     </div>
 </section>
