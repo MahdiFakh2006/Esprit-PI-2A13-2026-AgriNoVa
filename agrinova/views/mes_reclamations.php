@@ -1,7 +1,7 @@
 <?php
 /**
  * views/mes_reclamations.php — FRONT OFFICE : mes réclamations avec leur statut.
- * Attend : $result (items, total, page, pages, statut), $csrfToken
+ * Attend : $result, $myPoints, $myRank, $unreadIds, $csrfToken
  */
 $title = 'Mes réclamations';
 $query = ['action' => 'mes_reclamations', 'statut' => $result['statut']];
@@ -10,6 +10,13 @@ ob_start();
 <section class="hero">
     <h1>Mes réclamations</h1>
     <p class="muted">Suivez l’avancement de vos demandes d’aide. Consultez d’abord la <a href="index.php?action=faq">FAQ</a> : la réponse s’y trouve peut-être déjà.</p>
+</section>
+
+<section class="panel points-banner">
+    <span class="niveau <?= e($myPoints['niveau'][1]) ?>"><?= e($myPoints['niveau'][0]) ?></span>
+    <b><?= e($myPoints['points']) ?> point(s)</b>
+    <span class="muted">· <?= e($myPoints['nb']) ?> réclamation(s) validée(s) comme pertinente(s)<?= $myRank !== null ? ' · rang n°' . e($myRank) : '' ?></span>
+    <a class="btn btn-small" href="index.php?action=classement">Voir le classement</a>
 </section>
 
 <div class="toolbar">
@@ -30,7 +37,7 @@ ob_start();
     <p class="muted"><?= e($result['total']) ?> réclamation(s)</p>
     <table class="table">
         <thead>
-        <tr><th>#</th><th>Sujet</th><th>Catégorie</th><th>Statut</th><th>Réponses</th><th>Déposée le</th><th class="right">Actions</th></tr>
+        <tr><th>#</th><th>Sujet</th><th>Catégorie</th><th>Statut</th><th>Messages</th><th>Déposée le</th><th class="right">Actions</th></tr>
         </thead>
         <tbody>
         <?php if (!$result['items']): ?>
@@ -39,13 +46,18 @@ ob_start();
         <?php foreach ($result['items'] as $r): ?>
             <tr>
                 <td><?= e($r->getId()) ?></td>
-                <td><b><?= e($r->getSujet()) ?></b></td>
+                <td>
+                    <?php if (in_array($r->getId(), $unreadIds, true)): ?><span class="dot-green" title="Nouvelle réponse non lue"></span><?php endif; ?>
+                    <b><?= e($r->getSujet()) ?></b>
+                    <?php if ($r->getNoteEvaluation() !== null): ?><br><small class="stars-static"><?= e(stars($r->getNoteEvaluation())) ?></small><?php endif; ?>
+                </td>
                 <td><?= e(ReclamationController::categorieLabel($r->getCategorie())) ?></td>
                 <td><span class="status status-<?= e($r->getStatut()) ?>"><?= e(ReclamationController::statutLabel($r->getStatut())) ?></span></td>
                 <td><?= e($r->getNbReponses()) ?></td>
-                <td><?= e(date('d/m/Y', strtotime($r->getDateCreation()) ?: time())) ?></td>
+                <td><?= e(dateHeureFr($r->getDateCreation(), false)) ?></td>
                 <td class="actions">
                     <a class="btn btn-small" href="index.php?action=reclamation_detail&amp;id=<?= e($r->getId()) ?>">Voir</a>
+                    <a class="btn btn-small" href="index.php?action=reclamation_pdf&amp;id=<?= e($r->getId()) ?>" title="Télécharger en PDF">PDF</a>
                     <?php if (ReclamationController::isEditable($r)): ?>
                         <a class="btn btn-small" href="index.php?action=reclamation_edit&amp;id=<?= e($r->getId()) ?>">Modifier</a>
                         <form method="post" action="index.php?action=reclamation_delete" class="inline"
