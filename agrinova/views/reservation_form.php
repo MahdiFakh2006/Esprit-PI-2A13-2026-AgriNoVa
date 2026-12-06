@@ -1,8 +1,4 @@
 <?php
-/**
- * views/reservation_form.php — FRONT OFFICE (agriculteur) : réserver un équipement (Create) ou modifier sa demande (Update).
- * Attend : $equipement, $editReservation (ReservationModel|null), $old, $errors, $periodes, $prochaineLibre, $csrfToken
- */
 $isEdit = $editReservation !== null;
 $title = $isEdit ? 'Modifier ma réservation' : 'Réserver un équipement';
 $m4Tab = 'mes_reservations';
@@ -12,8 +8,8 @@ $formAction = $isEdit
 $dec = fn(float $n): string => number_format($n, 2, '.', '');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
-<script src="assets/js/location.js" defer></script>
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
+<script src="<?= asset('assets/js/location.js') ?>" defer></script>
 
 <section class="hero">
     <h1><?= e($title) ?></h1>
@@ -70,6 +66,7 @@ ob_start();
     <section class="panel">
         <h2>Disponibilités</h2>
         <p>Prochaine date libre : <span class="l-free"><?= e(dateFr($prochaineLibre)) ?></span></p>
+        <?php require __DIR__ . '/disponibilité.php'; ?>
         <h3>Périodes déjà réservées</h3>
         <?php if (!$periodes): ?>
             <p class="muted">Aucune réservation à venir.</p>
