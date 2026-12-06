@@ -1,14 +1,10 @@
 <?php
-/**
- * views/equipement_detail.php — FRONT OFFICE : fiche d'un équipement + calendrier des disponibilités.
- * Attend : $equipement (EquipementModel), $periodes (périodes déjà prises), $prochaineLibre (AAAA-MM-JJ), $csrfToken
- */
 $title = $equipement->getNom();
 $m4Tab = 'catalogue';
 $isAgriculteur = AuthController::hasRole('agriculteur');
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/css/location.css">
+<link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
 
 <section class="hero">
     <h1><?= e($equipement->getNom()) ?></h1>
@@ -53,16 +49,14 @@ ob_start();
             <p class="muted">Équipement indisponible (<?= e(strtolower(EquipementController::ETATS[$equipement->getEtat()] ?? '')) ?>).</p>
         <?php endif; ?>
 
+        <?php require __DIR__ . '/disponibilité.php'; ?>
         <h3>Périodes déjà réservées</h3>
         <?php if (!$periodes): ?>
             <p class="muted">Aucune réservation à venir : toutes les dates sont libres.</p>
         <?php else: ?>
             <ul class="l-periodes">
                 <?php foreach ($periodes as $p): ?>
-                    <li>
-                        <span>Du <?= e(dateFr($p['date_debut'])) ?> au <?= e(dateFr($p['date_fin'])) ?></span>
-                        <?= reservationBadge($p['statut']) ?>
-                    </li>
+                    <li><span>Du <?= e(dateFr($p['date_debut'])) ?> au <?= e(dateFr($p['date_fin'])) ?></span><?= reservationBadge($p['statut']) ?></li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
