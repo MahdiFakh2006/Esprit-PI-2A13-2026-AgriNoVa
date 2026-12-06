@@ -106,3 +106,26 @@
 .pl-terminee { background: #9FD9B9; color: var(--forest); }
 .pl-en_attente { background: var(--amber-soft); color: var(--amber); border: 1px dashed #E8B66A; }
 .pl-note { font-size: .82rem; margin: .8em 0 0; }
+
+
+/* Calendrier de disponibilité par équipement */
+.l-calendar { margin: .8em 0 1em; padding: .9em; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.l-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: .6em; margin-bottom: .8em; }
+.l-calendar-head strong { text-transform: capitalize; font-size: 1rem; }
+.l-calendar-nav { min-width: 36px; padding: .25em .65em; font-size: 1.2rem; line-height: 1.2; }
+.l-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3em; text-align: center; }
+.l-calendar-weekdays { margin-bottom: .35em; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.l-calendar-month { display: none; }
+.l-calendar-month.is-active { display: grid; }
+.l-calendar-day, .l-calendar-empty { min-height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: .82rem; }
+.l-calendar-day.is-free { background: #DDF2E5; color: #145A38; }
+.l-calendar-day.is-reserved { background: #F9DADA; color: #922B21; font-weight: 700; }
+.l-calendar-day.is-maintenance { background: #E5E7EB; color: #626B73; }
+.l-calendar-day.is-past { background: #F3F4F2; color: #A0A7A2; }
+.l-calendar-legend { display: flex; flex-wrap: wrap; gap: .45em 1em; margin-top: .8em; font-size: .75rem; color: var(--muted); }
+.l-calendar-legend span { display: inline-flex; align-items: center; gap: .35em; }
+.l-calendar-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.l-calendar-legend i.is-free { background: #DDF2E5; }
+.l-calendar-legend i.is-reserved { background: #F9DADA; }
+.l-calendar-legend i.is-maintenance { background: #E5E7EB; }
+.l-calendar-note { margin: .65em 0 0; color: var(--muted); font-size: .78rem; }

@@ -53,16 +53,14 @@ ob_start();
             <p class="muted">Équipement indisponible (<?= e(strtolower(EquipementController::ETATS[$equipement->getEtat()] ?? '')) ?>).</p>
         <?php endif; ?>
 
+        <?php require __DIR__ . '/disponibilité.php'; ?>
         <h3>Périodes déjà réservées</h3>
         <?php if (!$periodes): ?>
             <p class="muted">Aucune réservation à venir : toutes les dates sont libres.</p>
         <?php else: ?>
             <ul class="l-periodes">
                 <?php foreach ($periodes as $p): ?>
-                    <li>
-                        <span>Du <?= e(dateFr($p['date_debut'])) ?> au <?= e(dateFr($p['date_fin'])) ?></span>
-                        <?= reservationBadge($p['statut']) ?>
-                    </li>
+                    <li><span>Du <?= e(dateFr($p['date_debut'])) ?> au <?= e(dateFr($p['date_fin'])) ?></span><?= reservationBadge($p['statut']) ?></li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>

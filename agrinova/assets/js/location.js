@@ -31,6 +31,25 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        // Navigation du calendrier (12 mois pré-rendus depuis les données de réservation).
+        document.querySelectorAll('[data-availability-calendar]').forEach((calendar) => {
+            const months = Array.from(calendar.querySelectorAll('[data-calendar-month]'));
+            const title = calendar.querySelector('[data-calendar-title]');
+            const prev = calendar.querySelector('[data-calendar-prev]');
+            const next = calendar.querySelector('[data-calendar-next]');
+            let current = 0;
+            const showMonth = (index) => {
+                current = Math.max(0, Math.min(months.length - 1, index));
+                months.forEach((month, i) => month.classList.toggle('is-active', i === current));
+                if (title) title.textContent = months[current].dataset.monthLabel;
+                if (prev) prev.disabled = current === 0;
+                if (next) next.disabled = current === months.length - 1;
+            };
+            if (prev) prev.addEventListener('click', () => showMonth(current - 1));
+            if (next) next.addEventListener('click', () => showMonth(current + 1));
+            showMonth(0);
+        });
+
         const form = document.querySelector('form[data-location]');
         if (!form) return;
 
