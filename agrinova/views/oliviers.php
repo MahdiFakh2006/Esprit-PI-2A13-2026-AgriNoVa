@@ -2,6 +2,8 @@
 /**
  * views/oliviers.php — FRONT OFFICE M7 : oliviers validés à adopter (filtre région / variété).
  * Attend : $arbres (array), $csrfToken
+ *          M7 outil IA : $previsions (id_arbre => prévision de récolte), $criteres, $recommandations (null si pas demandé),
+ *          $carte (carte intelligente)
  */
 $title = 'Adopte un olivier';
 $peutParrainer = AuthController::hasRole('parrain', 'admin');
@@ -21,6 +23,59 @@ ob_start();
         <li><b>3</b>Recevez votre part d’huile d’olive</li>
     </ol>
 </section>
+
+<?php if (AuthController::hasRole('parrain')): ?>
+<section class="ol-ia" aria-labelledby="ol-ia-titre">
+    <div class="ol-ia-intro">
+        <p class="ol-eyebrow">Assistant IA</p>
+        <h2 id="ol-ia-titre">Quel olivier vous correspond ?</h2>
+        <p>L’assistant prévoit la récolte de chaque olivier (âge, variété, pluie de la région, alternance, récoltes publiées) et vous propose les trois meilleurs pour votre objectif.</p>
+    </div>
+    <form method="get" action="index.php" class="ol-ia-form js-validate" novalidate>
+        <input type="hidden" name="action" value="oliviers">
+        <div class="field">
+            <label for="objectif">Mon objectif</label>
+            <select id="objectif" name="objectif">
+                <?php foreach (OlivierIAController::OBJECTIFS as $k => $libelle): ?>
+                    <option value="<?= e($k) ?>" <?= $criteres['objectif'] === $k ? 'selected' : '' ?>><?= e($libelle) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="field">
+            <label for="zone">Région</label>
+            <select id="zone" name="zone">
+                <?php foreach (OlivierIAController::ZONES_LIBELLES as $k => $libelle): ?>
+                    <option value="<?= e($k) ?>" <?= $criteres['zone'] === $k ? 'selected' : '' ?>><?= e($libelle) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="field">
+            <label for="budget">Budget max par an (DT, facultatif)</label>
+            <input type="number" id="budget" name="budget" min="20" max="2000" step="10" value="<?= $criteres['budget'] ?: '' ?>"
+                   placeholder="ex : 150" data-rules="integer|min:20|max:2000">
+        </div>
+        <button type="submit" class="btn ol-cta">Trouver mon olivier</button>
+    </form>
+    <?php if ($recommandations !== null): ?>
+        <div class="ol-ia-res">
+            <?php if (!$recommandations): ?>
+                <p>Aucun olivier libre ne correspond à ces critères : augmentez le budget ou choisissez « Toutes les régions ».</p>
+            <?php endif; ?>
+            <?php foreach ($recommandations as $i => $r): $a = $r['arbre']; ?>
+                <article class="ol-ia-card">
+                    <span class="ol-ia-rang"><?= $i + 1 ?></span>
+                    <h3>Olivier <?= e($a['variete']) ?> · <?= e($a['region']) ?></h3>
+                    <p class="ol-ia-prix"><?= e(money($a['prix_annuel'])) ?> / an · <?= (int) $a['age_ans'] ?> ans</p>
+                    <ul><?php foreach ($r['raisons'] as $raison): ?><li><?= e(ucfirst($raison)) ?></li><?php endforeach; ?></ul>
+                    <a class="btn btn-dark btn-small" href="index.php?action=arbre_detail&amp;id=<?= (int) $a['id_arbre'] ?>">Voir et parrainer</a>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php require __DIR__ . '/_carte_oliviers.php'; // M7 outil IA : carte intelligente ?>
 
 <div class="ol-layout">
     <section>
@@ -47,6 +102,10 @@ ob_start();
                     <p class="ol-tags"><span><?= e($a['region']) ?></span><span><?= (int) $a['age_ans'] ?> ans</span></p>
                     <h3>Olivier <?= e($a['variete']) ?></h3>
                     <p class="muted"><?= e($a['description'] ?? '') ?: 'Olivier cultivé par un agriculteur de la plateforme.' ?></p>
+                    <?php $pv = $previsions[(int) $a['id_arbre']] ?? null; if ($pv && $pv['olives'] > 0): ?>
+                        <p class="ol-prev">Prévision IA : ≈ <b><?= e(number_format($pv['huile'], 1, ',', '')) ?> L d’huile</b>
+                            (<?= e(number_format($pv['olives'], 0, ',', ' ')) ?> kg d’olives) · récolte <?= e($pv['periode']) ?></p>
+                    <?php endif; ?>
                 </div>
                 <div class="ol-buy">
                     <p><b><?= e(money($a['prix_annuel'])) ?></b> / an</p>

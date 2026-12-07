@@ -17,3 +17,6 @@ uploads/formations/*
 # Journaux
 *.log
 config/mail.php
+
+# Clé API MapTiler (carte réelle, M7)
+config/maps.php

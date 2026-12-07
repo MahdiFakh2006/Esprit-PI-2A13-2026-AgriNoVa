@@ -165,3 +165,84 @@ M7/
 ---
 
 *AgriNoVa – L’intelligence au service de la terre.*
+## Outil IA : prévision de récolte + recommandation d’olivier
+
+| Élément | Fichier |
+|---|---|
+| Modèle de prévision et recommandation | `controllers/OlivierIAController.php` |
+| Bloc « Quel olivier vous correspond ? » + prévision sur chaque carte | `views/oliviers.php` |
+| Carte « Prévision IA » et simulation du parrainage | `views/arbre_detail.php`, `assets/js/parrainage.js` |
+| Oliviers de démonstration | `database/m7_ia_demo.sql` |
+
+**Prévision de récolte** (modèle agronomique à plusieurs facteurs) :
+- olives (kg) = production selon l’âge × facteur variété × pluie de la région × alternance ;
+- **âge** : pas d’olives avant 4 ans, montée jusqu’à 35 kg/an à 16 ans, pleine production jusqu’à 60 ans, puis lente baisse ;
+- **variété** : facteur de production et rendement en huile (Chemlali 21 %, Chetoui 18 %, Zalmati 22 %…) ;
+- **région** : nord × 1,15 (plus de pluie), centre × 1, sud × 0,8, avec la période de récolte de chaque zone ;
+- **alternance** : l’olivier produit beaucoup une année sur deux (× 1,12 / × 0,88) ;
+- **apprentissage** : si le journal contient une récolte réelle (« Récolte 2025 : 31 kg »), le modèle corrige sa prévision pour cet arbre (moitié modèle, moitié réel). La confiance passe alors de « moyenne » à « élevée », et la fourchette se resserre de ±20 % à ±12 % ;
+- huile (L) = olives × rendement ÷ 0,916.
+
+**Recommandation pour le parrain** : objectif (le plus d’huile pour son budget, un jeune arbre ou un arbre ancien), région, budget maximum, et oliviers déjà parrainés exclus. Le score tient compte de l’huile par dinar, de l’objectif, de la région, d’une région nouvelle pour sa collection (jointure `parrainage ⨝ arbre`) et d’une récolte réelle publiée.
+
+## Métier avancé : simulation du parrainage (travail d’Amine, V2)
+
+- `Parrainage::calculerMontantTotal()` : remise de 5 % à partir de 12 mois, 15 % à partir de 24 mois.
+- `Parrainage::calculerImpactEcologique()` : huile produite pendant le parrainage (prévision IA de l’arbre) et CO₂ absorbé.
+- Le résultat se met à jour en direct quand la durée change. Il est affiché aussi dans « Mes parrainages » (total après remise et impact prévu).
+
+| # | Scénario | Résultat attendu |
+|---|---|---|
+| 1 | Chetoui de Béja, durée 24 mois | 300 DT − 15 % = **255 DT** |
+| 2 | Olivier avec « Récolte 2026 : 38 kg » dans son journal | « Le modèle a appris de la récolte publiée », confiance élevée |
+| 3 | Objectif « ancien », centre, budget 200 DT | Chemlali de Sfax (120 ans) en premier |
+| 4 | Budget 60 DT, région nord | « Aucun olivier libre ne correspond… » |
+
+## Outil IA : carte intelligente des oliviers (carte réelle)
+
+| Élément | Fichier |
+|---|---|
+| Carte réelle (fond OpenStreetMap, déplacement, zoom, clic) | `assets/js/carte-reelle.js` |
+| Calculs (positions, Haversine, zone recommandée, contrôle des coordonnées) | `controllers/CarteOlivierController.php` |
+| Carte du catalogue + zone recommandée + oliviers proches | `views/_carte_oliviers.php`, `assets/js/carte-oliviers.js` |
+| Petite carte sur la fiche de l’olivier | `views/arbre_detail.php` |
+| L’agriculteur place son olivier en cliquant sur la carte | `views/mes_arbres.php` (champs `latitude`, `longitude`) |
+| Colonnes GPS + positions de démonstration | `database/m7_carte.sql` |
+
+- **Deux fonds de carte**, au choix avec le bouton Satellite / Plan :
+  - **Satellite** : l’**API MapTiler** (`https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=…`), avec les images satellite, les routes et les noms de lieux. La clé est dans `config/maps.php`, ignoré par git (modèle : `config/maps.example.php`). Dans MapTiler Cloud, elle est limitée à l’origine du site.
+  - **Plan** : les tuiles OpenStreetMap, sans clé. Sans clé MapTiler, seul le plan est proposé.
+- **Carte réelle** : écrite **sans bibliothèque** dans `carte-reelle.js`, avec la projection **Web Mercator** (celle de Google Maps et d’OpenStreetMap). Au zoom z, le monde mesure 256 × 2^z pixels : x = (longitude + 180) / 360 × taille et y = (1 − ln(tan φ + 1/cos φ) / π) / 2 × taille. La carte affiche les tuiles 256 × 256 visibles, se déplace à la souris ou au doigt, et zoome avec la molette ou les boutons.
+- **Sécurité** : la politique CSP du site n’autorise que **deux** sources extérieures, et seulement pour les images : `https://api.maptiler.com` et `https://tile.openstreetmap.org`. Aucun script extérieur et aucun script dans la page : les données passent par des attributs `data-` et sont affichées avec `textContent`.
+- **Hors ligne** : si aucune tuile ne charge, la carte **simplifiée en SVG** (dessinée par PHP) s’affiche à la place, avec les mêmes oliviers.
+- **Position de l’olivier** : l’agriculteur clique sur la carte en proposant son olivier. Le serveur vérifie que les deux coordonnées sont fournies et qu’elles sont dans la Tunisie. Sans position, l’olivier est placé au chef-lieu de son gouvernorat (spirale, angle d’or), et la fiche l’indique comme « position approximative ».
+- **Couleur = score de l’IA** : litres d’huile prévus (`OlivierIAController::prevoirRecolte`) par dinar payé, ramenés sur 100. Or ≥ 70, argent ≥ 40, bronze en dessous, violet si l’olivier est déjà parrainé. Un clic sur un olivier ouvre sa fiche résumée.
+- **Zone recommandée** : le gouvernorat dont les oliviers **libres** ont le meilleur indice moyen est entouré sur la carte.
+- **Oliviers proches** : le parrain choisit son gouvernorat. La distance réelle à chaque olivier libre est calculée avec la **formule de Haversine** :
+  d = 2R · arcsin(√(sin²(Δφ/2) + cos φ₁ · cos φ₂ · sin²(Δλ/2))), avec R = 6 371 km.
+  Les 5 plus proches sont listés ; ceux à moins de 120 km sont marqués « visite possible » et le cercle de 120 km est tracé.
+
+## Métier avancé : calcul de l’investissement
+
+`Parrainage::calculerInvestissement($prixAnnuel, $dureeMois, $huileAnnuelle, $prixHuile = 25)` :
+
+| Grandeur | Formule |
+|---|---|
+| Coût net | (prix annuel ÷ 12) × durée × (1 − remise) ; remise 5 % dès 12 mois, 15 % dès 24 mois |
+| Huile reçue | huile prévue par l’IA × durée ÷ 12 |
+| Valeur de l’huile | huile reçue × prix du litre au marché (25 DT par défaut, modifiable) |
+| Gain | valeur − coût net |
+| Rendement | gain ÷ coût net × 100 |
+| Coût par litre = seuil de rentabilité | coût net ÷ huile reçue |
+| Économie par rapport au marché | (prix marché − coût par litre) ÷ prix marché × 100 |
+| Retour | coût net ÷ (valeur de l’huile par mois), arrondi au mois supérieur |
+
+Sur la fiche de l’olivier, tout se recalcule en direct quand la durée ou le prix de l’huile change. « Mes parrainages » affiche le rendement de chaque parrainage.
+
+| # | Scénario | Résultat attendu |
+|---|---|---|
+| 5 | Parrain habitant Sousse | Oueslati de Kairouan à environ 60 km, « visite possible », cercle de 120 km sur la carte |
+| 8 | Agriculteur clique en mer pour placer son olivier | « Cliquez sur la carte, à l’intérieur de la Tunisie… » |
+| 9 | Pas d’internet | Carte simplifiée (SVG) avec les mêmes oliviers |
+| 6 | Chetoui de Béja, 24 mois, huile à 25 DT/L | coût 255 DT, gain positif, rendement affiché |
+| 7 | Même olivier, huile à 12 DT/L | gain négatif en rouge (−16,2 %) : pas rentable sous le seuil |

@@ -7,6 +7,7 @@ $title = 'Mes oliviers';
 $statuts = ['en_attente' => 'En attente', 'valide' => 'Validé', 'refuse' => 'Refusé'];
 ob_start();
 ?>
+<link rel="stylesheet" href="<?= asset('assets/css/oliviers.css') ?>">
 <section class="hero">
     <h1>Proposer et gérer mes oliviers</h1>
     <p class="muted">Chaque olivier proposé est vérifié par l’administration avant d’être visible des parrains.</p>
@@ -43,12 +44,24 @@ ob_start();
             <?= fieldError($errors, 'prix_annuel') ?>
         </div>
         <div class="field">
+            <label>Position de l’olivier sur la carte (facultatif)</label>
+            <input type="hidden" id="latitude" name="latitude" value="<?= old($old, 'latitude') ?>">
+            <input type="hidden" id="longitude" name="longitude" value="<?= old($old, 'longitude') ?>">
+            <div class="ol-choix-carte" data-carte-reelle data-maptiler="<?= e(CarteOlivierController::cleMaptiler()) ?>" data-mode="choix" data-zoom="6" data-centre='{"lat":34.3,"lon":9.6}'
+                 data-champ-lat="latitude" data-champ-lon="longitude" data-info="position-info">
+                <p class="cr-hors-ligne-msg">Carte indisponible sans internet : la position est facultative.</p>
+            </div>
+            <small class="hint" id="position-info">Cliquez sur la carte à l’endroit exact de votre olivier (zoomez avec la molette).</small>
+            <?php if (!empty($errors['position'])): ?><span class="field-error"><?= e($errors['position']) ?></span><?php endif; ?>
+        </div>
+        <div class="field">
             <label for="description">Description</label>
             <textarea id="description" name="description" maxlength="500" class="<?= invalid($errors, 'description') ?>" data-rules="maxlen:500"><?= old($old, 'description') ?></textarea>
             <?= fieldError($errors, 'description') ?>
         </div>
         <button type="submit" class="btn btn-primary">Proposer l’olivier</button>
     </form>
+    <script src="<?= asset('assets/js/carte-reelle.js') ?>" defer></script>
 </section>
 
 <h2>Mes oliviers</h2>

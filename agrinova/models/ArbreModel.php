@@ -12,6 +12,8 @@ class Arbre
     private string $statut = 'en_attente';
     private ?string $description = null;
     private ?string $journalRecolte = null;
+    private ?float $latitude = null;   // position GPS de l'olivier (carte intelligente), facultative
+    private ?float $longitude = null;
 
     public static function fromArray(array $row): self
     {
@@ -29,6 +31,8 @@ class Arbre
         $arbre->setStatut((string)($row['statut'] ?? 'en_attente'));
         $arbre->setDescription($row['description'] ?? null);
         $arbre->setJournalRecolte($row['journal_recolte'] ?? null);
+        $arbre->setLatitude(isset($row['latitude']) && $row['latitude'] !== '' ? (float) $row['latitude'] : null);
+        $arbre->setLongitude(isset($row['longitude']) && $row['longitude'] !== '' ? (float) $row['longitude'] : null);
         return $arbre;
     }
 
@@ -41,6 +45,10 @@ class Arbre
     public function getStatut(): string { return $this->statut; }
     public function getDescription(): ?string { return $this->description; }
     public function getJournalRecolte(): ?string { return $this->journalRecolte; }
+    public function getLatitude(): ?float { return $this->latitude; }
+    public function getLongitude(): ?float { return $this->longitude; }
+    public function setLatitude(?float $lat): void { $this->latitude = $lat; }
+    public function setLongitude(?float $lon): void { $this->longitude = $lon; }
 
     public function setIdArbre(?int $idArbre): void { $this->idArbre = $idArbre; }
     public function setIdAgriculteur(?int $idAgriculteur): void { $this->idAgriculteur = $idAgriculteur; }
@@ -112,8 +120,8 @@ class ArbreModel
 
     public function create(Arbre $arbre): bool
     {
-        $sql = "INSERT INTO arbre (id_agriculteur, variete, age_ans, region, prix_annuel, statut, description, journal_recolte)
-                VALUES (:id_agriculteur, :variete, :age_ans, :region, :prix_annuel, :statut, :description, :journal_recolte)";
+        $sql = "INSERT INTO arbre (id_agriculteur, variete, age_ans, region, prix_annuel, statut, description, journal_recolte, latitude, longitude)
+                VALUES (:id_agriculteur, :variete, :age_ans, :region, :prix_annuel, :statut, :description, :journal_recolte, :latitude, :longitude)";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
             'id_agriculteur' => $arbre->getIdAgriculteur(),
@@ -124,6 +132,8 @@ class ArbreModel
             'statut' => $arbre->getStatut(),
             'description' => $arbre->getDescription(),
             'journal_recolte' => $arbre->getJournalRecolte(),
+            'latitude' => $arbre->getLatitude(),
+            'longitude' => $arbre->getLongitude(),
         ]);
     }
 
