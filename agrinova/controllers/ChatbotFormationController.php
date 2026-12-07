@@ -86,6 +86,18 @@ class ChatbotFormationController
         return array_reverse(array_map([ChatbotMessageModel::class, 'fromArray'], $stmt->fetchAll()));
     }
 
+    /** Vrai si le script database/m6_chatbot_calendrier.sql a été importé (table et colonnes présentes). */
+    public function estInstalle(): bool
+    {
+        try {
+            $this->db->query('SELECT niveau, programme FROM formation LIMIT 1');
+            $this->db->query('SELECT id_message FROM chatbot_message LIMIT 1');
+            return true;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
     /**
      * Reçoit un message, l'enregistre, calcule la réponse et l'enregistre.
      * @return array ['erreur' => string] ou ['messages' => [utilisateur, assistant]]

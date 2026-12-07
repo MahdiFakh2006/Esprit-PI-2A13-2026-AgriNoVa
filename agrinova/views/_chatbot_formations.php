@@ -3,6 +3,11 @@
  * views/_chatbot_formations.php — M6 : fenêtre de l'assistant IA des formations (agriculteur).
  * Historique lu en base ; les nouveaux messages arrivent en JSON (assets/js/chatbot-formations.js).
  */
+if (!$chatbotController->estInstalle()) {
+    // Base pas encore à jour : on prévient au lieu de faire planter la page
+    echo '<p class="alert alert-error">Assistant IA indisponible : importez <b>database/m6_chatbot_calendrier.sql</b> dans phpMyAdmin.</p>';
+    return;
+}
 $cbMessages = $chatbotController->historique(AuthController::currentUserId());
 $cbSuggestions = ['Je suis débutant, que me conseilles-tu ?', 'Résume ma dernière formation', 'Prochaines formations', 'Une formation sur les drones'];
 
