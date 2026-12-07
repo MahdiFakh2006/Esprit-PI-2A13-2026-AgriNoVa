@@ -59,7 +59,32 @@ function money(float|int|string $value): string
 /** Adresse (relative) de l'image d'un produit, ou chaîne vide s'il n'y en a pas. */
 function produitImageUrl(string $image): string
 {
-    return $image === '' ? '' : 'uploads/produits/' . rawurlencode(basename($image));
+    return photoMaterielUrl('produits', $image);
+}
+
+/**
+ * Adresse de la photo d'un produit ou d'un équipement : d'abord le fichier envoyé par le vendeur
+ * (uploads/<dossier>/), sinon la photo de démonstration (assets/img/materiel/), sinon '' (pas de photo).
+ */
+function photoMaterielUrl(string $dossier, ?string $nom): string
+{
+    $nom = basename((string) $nom);
+    if ($nom === '' || $nom === '.') {
+        return '';
+    }
+    if (is_file(__DIR__ . '/../uploads/' . $dossier . '/' . $nom)) {
+        return 'uploads/' . $dossier . '/' . rawurlencode($nom);
+    }
+    if (is_file(__DIR__ . '/../assets/img/materiel/' . $nom)) {
+        return 'assets/img/materiel/' . rawurlencode($nom);
+    }
+    return '';
+}
+
+/** Photo d'un équipement à louer (M4). */
+function equipementPhotoUrl(?string $photo): string
+{
+    return photoMaterielUrl('equipements', $photo);
 }
 
 /** Libellé lisible du statut d'une commande. */

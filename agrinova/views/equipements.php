@@ -52,6 +52,8 @@ ob_start();
 </section>
 <script src="<?= asset('assets/js/simulateur.js') ?>" defer></script>
 
+<?php if (!empty($reco)) { require __DIR__ . '/_reco_location.php'; } // M4 outil IA : recommandation ?>
+
 <div class="fo-section-head">
     <div>
         <p class="fo-eyebrow">Réserver</p>
@@ -95,6 +97,14 @@ ob_start();
 <div class="l-grid">
     <?php foreach ($result['equipements'] as $eq): ?>
         <article class="l-card">
+            <?php $photo = equipementPhotoUrl($eq->getPhoto()); ?>
+            <a class="l-photo" href="index.php?action=equipement_detail&amp;id=<?= e($eq->getId()) ?>">
+                <?php if ($photo !== ''): ?>
+                    <img src="<?= e($photo) ?>" alt="<?= e($eq->getNom()) ?>" loading="lazy">
+                <?php else: ?>
+                    <span class="no-img">Photo à venir</span>
+                <?php endif; ?>
+            </a>
             <span class="l-type"><?= e($eq->getType()) ?></span>
             <h3><a href="index.php?action=equipement_detail&amp;id=<?= e($eq->getId()) ?>"><?= e($eq->getNom()) ?></a></h3>
             <p class="l-meta">Proposé par <?= e($eq->getVendeurNom()) ?></p>

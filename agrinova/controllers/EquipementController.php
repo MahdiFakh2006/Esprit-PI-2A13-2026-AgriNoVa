@@ -8,6 +8,8 @@ require_once __DIR__ . '/../models/EquipementModel.php';
 class EquipementController
 {
     public const PER_PAGE = 8;
+    public const PHOTO_MAX = 2 * 1024 * 1024;                     // 2 Mo
+    public const UPLOAD_DIR = __DIR__ . '/../uploads/equipements';
 
     /** STATES. */
     public const ETATS = [
@@ -240,33 +242,82 @@ class EquipementController
     // CREATE
     // ==============================================================
 
-    public function create(array $post, ?int $vendeurId): array
+    public function create(array $post, ?int $vendeurId, array $files = []): array
     {
         if (!self::csrfOk($post)) {
             return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
         }
         [$errors, $d] = $this->validate($post, $vendeurId === null);
+        [$photoErreur, $ext] = self::verifierPhoto($files);
+        if ($photoErreur !== null) {
+            $errors['photo'] = $photoErreur;
+        }
         if ($errors) {
             return $errors;
         }
+        $photo = $ext !== null ? self::enregistrerPhoto($files, $ext) : null;
 
         $stmt = $this->db->prepare(
-            'INSERT INTO equipement (nom, type, tarif_jour, caution, etat, id_vendeur)
-             VALUES (:nom, :type, :tarif, :caution, :etat, :vendeur)'
+            'INSERT INTO equipement (nom, type, tarif_jour, caution, etat, photo, id_vendeur)
+             VALUES (:nom, :type, :tarif, :caution, :etat, :photo, :vendeur)'
         );
         $stmt->execute([
             'nom' => $d['nom'], 'type' => $d['type'], 'tarif' => $d['tarif'],
-            'caution' => $d['caution'], 'etat' => $d['etat'],
+            'caution' => $d['caution'], 'etat' => $d['etat'], 'photo' => $photo,
             'vendeur' => $vendeurId ?? $d['id_vendeur'],
         ]);
         return [];
     }
 
     // ==============================================================
+    // PHOTO (JPG ou PNG, 2 Mo, nom aléatoire — mêmes règles que l'image d'un produit)
+    // ==============================================================
+
+    /** @return array [message d'erreur|null, extension|null] — photo facultative */
+    private static function verifierPhoto(array $files): array
+    {
+        $file = $files['photo'] ?? null;
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return [null, null];
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            return ['L’envoi de la photo a échoué (fichier trop volumineux ou interrompu).', null];
+        }
+        if ($file['size'] > self::PHOTO_MAX) {
+            return ['La photo ne doit pas dépasser 2 Mo.', null];
+        }
+        // Type réel lu dans le contenu du fichier (l'extension peut mentir)
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+        $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png'][$mime] ?? null;
+        if ($ext === null || @getimagesize($file['tmp_name']) === false) {
+            return ['La photo doit être au format JPG ou PNG.', null];
+        }
+        return [null, $ext];
+    }
+
+    private static function enregistrerPhoto(array $files, string $ext): ?string
+    {
+        if (!is_dir(self::UPLOAD_DIR) && !mkdir(self::UPLOAD_DIR, 0755, true) && !is_dir(self::UPLOAD_DIR)) {
+            return null;
+        }
+        $nom = 'eq_' . bin2hex(random_bytes(12)) . '.' . $ext;
+        return move_uploaded_file($files['photo']['tmp_name'], self::UPLOAD_DIR . '/' . $nom) ? $nom : null;
+    }
+
+    /** Supprime une photo envoyée (jamais les photos de démonstration d'assets/). */
+    private static function supprimerPhoto(?string $nom): void
+    {
+        $nom = basename((string) $nom);
+        if ($nom !== '' && is_file(self::UPLOAD_DIR . '/' . $nom)) {
+            @unlink(self::UPLOAD_DIR . '/' . $nom);
+        }
+    }
+
+    // ==============================================================
     // MODIF
     // ==============================================================
 
-    public function update(int $id, array $post, ?int $vendeurId): array
+    public function update(int $id, array $post, ?int $vendeurId, array $files = []): array
     {
         if (!self::csrfOk($post)) {
             return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
@@ -283,18 +334,28 @@ class EquipementController
         if (!isset($errors['etat']) && $d['etat'] !== 'disponible' && $this->countOuvertes($id, true) > 0) {
             $errors['etat'] = 'Des réservations acceptées sont à venir : annulez-les avant de passer l’équipement en maintenance ou hors service.';
         }
+        [$photoErreur, $ext] = self::verifierPhoto($files);
+        if ($photoErreur !== null) {
+            $errors['photo'] = $photoErreur;
+        }
         if ($errors) {
             return $errors;
+        }
+        // Nouvelle photo : elle remplace l'ancienne ; sinon l'ancienne est gardée
+        $photo = $equipement->getPhoto();
+        if ($ext !== null && ($nouvelle = self::enregistrerPhoto($files, $ext)) !== null) {
+            self::supprimerPhoto($photo);
+            $photo = $nouvelle;
         }
 
         $stmt = $this->db->prepare(
             'UPDATE equipement
-             SET nom = :nom, type = :type, tarif_jour = :tarif, caution = :caution, etat = :etat, id_vendeur = :vendeur
+             SET nom = :nom, type = :type, tarif_jour = :tarif, caution = :caution, etat = :etat, photo = :photo, id_vendeur = :vendeur
              WHERE id_equipement = :id'
         );
         $stmt->execute([
             'nom' => $d['nom'], 'type' => $d['type'], 'tarif' => $d['tarif'], 'caution' => $d['caution'],
-            'etat' => $d['etat'], 'vendeur' => $vendeurId ?? $d['id_vendeur'], 'id' => $id,
+            'etat' => $d['etat'], 'photo' => $photo, 'vendeur' => $vendeurId ?? $d['id_vendeur'], 'id' => $id,
         ]);
         return [];
     }
@@ -308,7 +369,8 @@ class EquipementController
         if (!self::csrfOk($post)) {
             return 'Jeton de sécurité invalide. Rechargez la page et réessayez.';
         }
-        if ($this->findForEdit($id, $vendeurId) === null) {
+        $equipement = $this->findForEdit($id, $vendeurId);
+        if ($equipement === null) {
             return 'Équipement introuvable.';
         }
         // Règle avancée : impossible de supprimer un équipement qui a des réservations en cours ou à venir
@@ -318,6 +380,7 @@ class EquipementController
         }
         $stmt = $this->db->prepare('DELETE FROM equipement WHERE id_equipement = :id');
         $stmt->execute(['id' => $id]);
+        self::supprimerPhoto($equipement->getPhoto());
         return null;
     }
 

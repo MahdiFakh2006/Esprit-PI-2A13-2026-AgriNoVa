@@ -57,7 +57,8 @@ require_once __DIR__ . '/controllers/InscriptionController.php';
 require_once __DIR__ . '/controllers/ChatbotFormationController.php'; // M6 : assistant IA des formations
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
-require_once __DIR__ . '/controllers/EquipementController.php'; // Module 4 : Location d’équipements
+require_once __DIR__ . '/controllers/EquipementController.php';
+require_once __DIR__ . '/controllers/RecommandationLocationController.php'; // M4 : outil IA de recommandation // Module 4 : Location d’équipements
 require_once __DIR__ . '/controllers/ReservationController.php';
 require_once __DIR__ . '/controllers/ArbreController.php';       // Module 7 : Adopte un olivier
 require_once __DIR__ . '/controllers/ParrainageController.php';
@@ -79,6 +80,7 @@ $chatbotController = new ChatbotFormationController();
 $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
 $equipementController = new EquipementController();
+$recoLocationController = new RecommandationLocationController();
 $reservationController = new ReservationController($equipementController);
 $arbreController = new ArbreController(Database::getConnexion());
 $parrainageController = new ParrainageController(Database::getConnexion());
@@ -671,6 +673,8 @@ switch ($action) {
     case 'equipements':
         AuthController::requireRole('agriculteur', 'vendeur');
         $result = $equipementController->search($_GET);
+        // M4 outil IA : recommandation selon les diagnostics, les cultures, la saison et l'historique
+        $reco = AuthController::hasRole('agriculteur') ? $recoLocationController->recommander(AuthController::currentUserId()) : null;
         require __DIR__ . '/views/equipements.php';
         break;
 
@@ -845,6 +849,7 @@ switch ($action) {
         AuthController::requireRole('admin');
         $result = $equipementController->search($_GET);
         $stats = $equipementController->stats();
+        $demande = $recoLocationController->tableauDemande();      // M4 : prévision de la demande
         require __DIR__ . '/views/admin_equipements.php';
         break;
 

@@ -9,6 +9,7 @@ $isAgriculteur = AuthController::hasRole('agriculteur');
 ob_start();
 ?>
 <link rel="stylesheet" href="<?= asset('assets/css/location.css') ?>">
+<script src="<?= asset('assets/js/location.js') ?>" defer></script>
 
 <section class="hero">
     <h1><?= e($equipement->getNom()) ?></h1>
@@ -18,6 +19,10 @@ ob_start();
 
 <div class="l-detail">
     <section class="panel">
+        <?php $photo = equipementPhotoUrl($equipement->getPhoto()); ?>
+        <?php if ($photo !== ''): ?>
+            <img class="l-detail-photo" src="<?= e($photo) ?>" alt="<?= e($equipement->getNom()) ?>">
+        <?php endif; ?>
         <h2>Informations</h2>
         <dl>
             <dt>Type</dt><dd><?= e($equipement->getType()) ?></dd>
@@ -53,7 +58,7 @@ ob_start();
             <p class="muted">Équipement indisponible (<?= e(strtolower(EquipementController::ETATS[$equipement->getEtat()] ?? '')) ?>).</p>
         <?php endif; ?>
 
-        <?php require __DIR__ . '/disponibilité.php'; ?>
+        <?php require __DIR__ . '/disponibilite.php'; ?>
         <h3>Périodes déjà réservées</h3>
         <?php if (!$periodes): ?>
             <p class="muted">Aucune réservation à venir : toutes les dates sont libres.</p>

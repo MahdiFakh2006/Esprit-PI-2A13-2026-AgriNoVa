@@ -1,0 +1,30 @@
+/* assets/css/location-ia.css — Module 4 : outil IA (recommandation d’équipement, prévision de la demande) */
+.l-reco { margin: 1.6em 0; padding: 1.4em 1.5em; border-radius: 22px; background: linear-gradient(135deg, #0B1F15, #14382B); color: #fff; }
+.l-reco-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2em; flex-wrap: wrap; margin-bottom: 1.1em; }
+.l-reco-tag { margin: 0; color: var(--mint); font-size: .82rem; font-weight: 700; }
+.l-reco h2 { margin: .15em 0 0; font-family: var(--font-title); font-size: 1.6rem; color: #fff; }
+.l-reco-profil { list-style: none; margin: 0; padding: 0; display: flex; gap: .4em; flex-wrap: wrap; }
+.l-reco-profil li { padding: .35em .8em; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-size: .82rem; color: rgba(234, 242, 238, .85); }
+.l-reco-profil b { color: #fff; }
+.l-reco-vide { margin: 0; color: rgba(234, 242, 238, .8); }
+.l-reco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1em; }
+.l-reco-card { position: relative; display: grid; grid-template-columns: 96px 1fr; gap: .9em; padding: 1em; border-radius: 16px; background: var(--paper); color: var(--ink); }
+.l-reco-card img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
+.l-reco-card:not(:has(img)) { grid-template-columns: 1fr; }
+.l-reco-card h3 { margin: .3em 0 .1em; font-size: 1rem; }
+.l-reco-card h3 a { color: var(--ink); text-decoration: none; }
+.l-reco-rang { position: absolute; top: -10px; left: -10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: var(--night); font-weight: 800; font-size: .85rem; }
+.l-reco-prix { margin: 0 0 .3em; font-weight: 700; color: var(--deep); }
+.l-reco-raisons { margin: 0 0 .6em; padding-left: 1.1em; font-size: .82rem; color: var(--text-2); }
+.l-tend-up { color: var(--red); font-weight: 700; }
+.l-tend-down { color: var(--green); font-weight: 700; }
+.l-prev { display: grid; grid-template-columns: 110px auto; gap: .5em; align-items: center; }
+.l-dem-forte { background: var(--red); }
+.l-dem-moyenne { background: #E67E22; }
+.l-dem-faible { background: var(--green); }
+.l-dem { display: inline-block; padding: .15em .7em; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.l-dem-badge-forte { background: var(--red-soft); color: var(--red); }
+.l-dem-badge-moyenne { background: var(--amber-soft); color: var(--amber); }
+.l-dem-badge-faible { background: var(--mint-soft); color: var(--deep); }
+.l-note { font-size: .8rem; }
+.table-wrap { overflow-x: auto; }

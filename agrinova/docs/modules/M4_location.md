@@ -170,3 +170,30 @@ agrinoca
 ---
 
 *AgriNoVa – L’intelligence au service de la terre.*
+
+## Outil IA : recommandation d’équipement + prévision de la demande
+
+| Élément | Fichier |
+|---|---|
+| Calculs (profil, score, prévision) | `controllers/RecommandationLocationController.php` |
+| Bloc « Recommandé pour vous » (agriculteur, page Location) | `views/_reco_location.php` |
+| Tableau « Prévision de la demande » (admin, page Équipements) | `views/_demande_location.php` |
+
+Aucune nouvelle table : tout est calculé à partir de `equipement`, `reservation` et des analyses du **Diagnostic IA (M3)**.
+
+**Recommandation** : chaque équipement disponible reçoit un score à partir du profil de l’agriculteur lu dans la base.
+- **+4** si une maladie a été détectée dans les 60 derniers jours et que l’équipement sert à la traiter (pulvérisateur, drone). Jointure `analyse ⨝ maladie`.
+- **+3** si l’équipement est adapté à sa culture principale (+1,5 pour une autre culture analysée).
+- **+2** s’il correspond aux travaux de la saison (calendrier agricole : moisson en juin et juillet, récolte des olives de novembre à janvier…).
+- **+1** s’il a déjà loué ce type de matériel. Jointure `reservation ⨝ equipement`.
+- **+0 à 1** selon la popularité ; **−0,5** si la demande est déjà forte (moins de dates libres).
+
+Les 3 meilleurs sont affichés avec leurs raisons et un bouton « Réserver ».
+
+**Prévision de la demande (30 prochains jours)** : occupation prévue = jours déjà réservés (en attente ou acceptés) + tendance (réservations des 90 derniers jours comparées aux 90 jours d’avant) + effet de saison (+15) + popularité. Demande forte à partir de 60 %, moyenne à partir de 30 %.
+
+| # | Scénario | Résultat attendu |
+|---|---|---|
+| 1 | Karim a eu une Fumagine sur l’olivier cette semaine | Pulvérisateur et drone en tête, avec la raison « pour traiter la fumagine » |
+| 2 | Un agriculteur sans analyse | Recommandations selon la saison uniquement |
+| 3 | Admin, page Équipements | Tableau trié du plus demandé au moins demandé |

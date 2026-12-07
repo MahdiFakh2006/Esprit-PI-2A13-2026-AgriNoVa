@@ -70,7 +70,7 @@ ob_start();
     <section class="panel">
         <h2>Disponibilités</h2>
         <p>Prochaine date libre : <span class="l-free"><?= e(dateFr($prochaineLibre)) ?></span></p>
-        <?php require __DIR__ . '/disponibilité.php'; ?>
+        <?php require __DIR__ . '/disponibilite.php'; ?>
         <h3>Périodes déjà réservées</h3>
         <?php if (!$periodes): ?>
             <p class="muted">Aucune réservation à venir.</p>

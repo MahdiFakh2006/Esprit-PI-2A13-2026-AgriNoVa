@@ -31,6 +31,8 @@ ob_start();
     <p class="muted">Jours loués (réservations acceptées ou terminées) ÷ <?= e($stats['fenetre']) ?> jours.</p>
 </section>
 
+<?php require __DIR__ . '/_demande_location.php'; // M4 : prévision de la demande ?>
+
 <div class="toolbar">
     <form method="get" action="index.php" class="filters">
         <input type="hidden" name="action" value="admin_equipements">
@@ -69,7 +71,13 @@ ob_start();
         <?php foreach ($result['equipements'] as $eq): ?>
             <tr>
                 <td><?= e($eq->getId()) ?></td>
-                <td><b><?= e($eq->getNom()) ?></b></td>
+                <td>
+                    <span class="l-thumb-cell">
+                        <?php $photo = equipementPhotoUrl($eq->getPhoto()); ?>
+                        <?php if ($photo !== ''): ?><img class="l-thumb" src="<?= e($photo) ?>" alt=""><?php else: ?><span class="l-thumb l-thumb-vide" aria-hidden="true"></span><?php endif; ?>
+                        <b><?= e($eq->getNom()) ?></b>
+                    </span>
+                </td>
                 <td><?= e($eq->getType()) ?></td>
                 <td><?= e($eq->getVendeurNom()) ?></td>
                 <td><?= e(money($eq->getTarifJour())) ?></td>

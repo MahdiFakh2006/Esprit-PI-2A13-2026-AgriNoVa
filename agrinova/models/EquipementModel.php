@@ -7,6 +7,7 @@ class EquipementModel
     private float $tarifJour = 0.0;
     private float $caution = 0.0;
     private string $etat = 'disponible';
+    private ?string $photo = null;
     private int $idVendeur = 0;
     private string $vendeurNom = '';       // obtenu par jointure avec la table utilisateur
     private int $nbReservationsActives = 0; // réservations en attente ou acceptées à venir (calculé)
@@ -39,6 +40,9 @@ class EquipementModel
     public function setNbReservationsActives(int $nb): void { $this->nbReservationsActives = $nb; }
 
     /** Transforme une ligne SQL (tableau associatif) en objet EquipementModel. */
+    public function getPhoto(): ?string { return $this->photo; }
+    public function setPhoto(?string $photo): void { $this->photo = $photo; }
+
     public static function fromArray(array $row): self
     {
         $e = new self();
@@ -48,6 +52,7 @@ class EquipementModel
         $e->setTarifJour((float) ($row['tarif_jour'] ?? 0));
         $e->setCaution((float) ($row['caution'] ?? 0));
         $e->setEtat((string) ($row['etat'] ?? 'disponible'));
+        $e->setPhoto(($row['photo'] ?? '') !== '' ? (string) $row['photo'] : null);
         $e->setIdVendeur((int) ($row['id_vendeur'] ?? 0));
         $e->setVendeurNom((string) ($row['vendeur_nom'] ?? ''));
         $e->setNbReservationsActives((int) ($row['nb_actives'] ?? 0));
