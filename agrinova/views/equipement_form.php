@@ -25,7 +25,7 @@ ob_start();
 <section class="panel form-panel">
     <?php if (!empty($errors['global'])): ?><div class="alert alert-error"><?= e($errors['global']) ?></div><?php endif; ?>
 
-    <form method="post" action="<?= e($formAction) ?>" class="js-validate l-form" novalidate>
+    <form method="post" action="<?= e($formAction) ?>" class="js-validate l-form" enctype="multipart/form-data" novalidate>
         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
 
         <div class="field">
@@ -87,6 +87,17 @@ ob_start();
                 <?= fieldError($errors, 'id_vendeur') ?>
             </div>
         <?php endif; ?>
+
+        <div class="field">
+            <label for="photo">Photo de l’équipement (JPG ou PNG, 2 Mo maximum<?= $isEdit ? ', facultatif' : ', conseillée' ?>)</label>
+            <?php $photoActuelle = $isEdit ? equipementPhotoUrl($editEquipement->getPhoto()) : ''; ?>
+            <?php if ($photoActuelle !== ''): ?>
+                <img class="l-form-photo" src="<?= e($photoActuelle) ?>" alt="Photo actuelle de <?= e($editEquipement->getNom()) ?>">
+                <small class="hint">Choisissez un fichier seulement pour remplacer cette photo.</small>
+            <?php endif; ?>
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" class="<?= invalid($errors, 'photo') ?>">
+            <?= fieldError($errors, 'photo') ?>
+        </div>
 
         <div class="form-actions">
             <a class="btn btn-ghost" href="index.php?action=<?= e($listAction) ?>">Annuler</a>

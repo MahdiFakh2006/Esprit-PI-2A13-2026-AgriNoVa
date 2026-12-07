@@ -1,0 +1,34 @@
+Photos du matériel à vendre et à louer (démonstration)
+======================================================
+
+Enregistrez UNE photo par ligne dans CE dossier (assets/img/materiel/), avec EXACTEMENT le nom indiqué
+(en minuscules, extension .jpg). Format paysage conseillé, moins de 500 Ko.
+Ouvrez le lien, choisissez une photo, puis « Download free » (Unsplash : photos libres de droits).
+
+Attention Windows : si les extensions sont masquées, tapez seulement « loc-tracteur » (sinon le fichier
+devient « loc-tracteur.jpg.jpg » et la photo ne s'affiche pas).
+
+À VENDRE (Marketplace)
+vente-capteur-humidite.jpg     https://unsplash.com/s/photos/soil-moisture-sensor
+vente-drone-surveillance.jpg   https://unsplash.com/s/photos/agriculture-drone
+vente-station-meteo.jpg        https://unsplash.com/s/photos/weather-station
+vente-camera-ia.jpg            https://unsplash.com/s/photos/smartphone-plant-photo
+vente-kit-goutte.jpg           https://unsplash.com/s/photos/drip-irrigation
+vente-electrovanne.jpg         https://unsplash.com/s/photos/irrigation-valve
+vente-secateur.jpg             https://unsplash.com/s/photos/pruning-shears
+vente-peigne-olives.jpg        https://unsplash.com/s/photos/olive-harvest
+vente-pulverisateur-dos.jpg    https://unsplash.com/s/photos/garden-sprayer
+
+À LOUER (Location)
+loc-drone-t20.jpg              https://unsplash.com/s/photos/spraying-drone
+loc-tracteur.jpg               https://unsplash.com/s/photos/red-tractor
+loc-pulverisateur.jpg          https://unsplash.com/s/photos/tractor-sprayer
+loc-moissonneuse.jpg           https://unsplash.com/s/photos/combine-harvester
+loc-motoculteur.jpg            https://unsplash.com/s/photos/rototiller
+loc-remorque.jpg               https://unsplash.com/s/photos/farm-trailer
+loc-charrue.jpg                https://unsplash.com/s/photos/disc-plough
+loc-vibreur-olives.jpg         https://unsplash.com/s/photos/olive-tree-harvest
+loc-enrouleur.jpg              https://unsplash.com/s/photos/irrigation-sprinkler-field
+
+Une photo manquante n'empêche rien : la carte affiche « Photo à venir ».
+Les photos envoyées ensuite par les vendeurs (formulaires) vont dans uploads/ et remplacent celles-ci.
