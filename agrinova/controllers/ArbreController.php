@@ -2,14 +2,19 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/ArbreModel.php';
+require_once __DIR__ . '/../models/ParrainageModel.php';
+require_once __DIR__ . '/OlivierIAController.php';   // M7 : outil IA (prévision de récolte, recommandation)
+require_once __DIR__ . '/CarteOlivierController.php'; // M7 : carte intelligente
 
 class ArbreController
 {
     private ArbreModel $arbreModel;
+    private ParrainageModel $parrainageModel;
 
     public function __construct(PDO $db)
     {
         $this->arbreModel = new ArbreModel($db);
+        $this->parrainageModel = new ParrainageModel($db);
     }
 
     /** FRONT OFFICE : oliviers validés, filtrables par région et variété. */
@@ -20,6 +25,35 @@ class ArbreController
         $variete = trim((string) ($_GET['variete'] ?? ''));
         $arbres = $this->arbreModel->findValides($region, $variete);
         $csrfToken = AuthController::getCsrfToken();
+
+        // M7 outil IA : prévision de récolte de chaque olivier + recommandation pour le parrain
+        $previsions = [];
+        foreach ($arbres as $a) {
+            $previsions[(int) $a['id_arbre']] = OlivierIAController::prevoirRecolte($a);
+        }
+        // Carte intelligente : oliviers déjà parrainés marqués, gouvernorat de départ du parrain (mémorisé en session)
+        $parraines = $this->parrainageModel->arbresParraines();
+        foreach ($arbres as &$a) {
+            $a['est_parraine'] = in_array((int) $a['id_arbre'], $parraines, true) ? 1 : 0;
+        }
+        unset($a);
+        $depart = (string) ($_GET['depart'] ?? ($_SESSION['m7_depart'] ?? ''));
+        if (!array_key_exists($depart, CarteOlivierController::GOUVERNORATS)) {
+            $depart = '';
+        }
+        $_SESSION['m7_depart'] = $depart;
+        $carte = CarteOlivierController::carte($arbres, $previsions, $depart);
+
+        $criteres = OlivierIAController::criteres($_GET);
+        $recommandations = null;
+        if (AuthController::hasRole('parrain') && isset($_GET['objectif'])) {
+            $recommandations = OlivierIAController::recommander(
+                $this->arbreModel->findValides(),
+                $criteres,
+                $this->parrainageModel->arbresParraines(),
+                $this->parrainageModel->regionsDuParrain(AuthController::currentUserId())
+            );
+        }
 
         require __DIR__ . '/../views/oliviers.php';
     }
@@ -41,6 +75,14 @@ class ArbreController
         $errors = $_SESSION['m7_errors'] ?? [];
         unset($_SESSION['m7_old'], $_SESSION['m7_errors']);
         $csrfToken = AuthController::getCsrfToken();
+
+        // M7 : prévision IA de la récolte + simulation du parrainage (remise et impact écologique)
+        $prevision = OlivierIAController::prevoirRecolte($arbre);
+        $dureeSimu = max(1, min(36, (int) ($old['duree_mois'] ?? 12)));
+        $montant = Parrainage::calculerMontantTotal((float) $arbre['prix_annuel'], $dureeSimu);
+        $impact = Parrainage::calculerImpactEcologique((int) $arbre['age_ans'], $dureeSimu, $prevision['huile']);
+        $invest = Parrainage::calculerInvestissement((float) $arbre['prix_annuel'], $dureeSimu, $prevision['huile']);
+        $dejaParraine = $this->parrainageModel->hasActiveParrainage((int) $arbre['id_arbre']);
         require __DIR__ . '/../views/arbre_detail.php';
     }
 
@@ -66,6 +108,15 @@ class ArbreController
                 $age = filter_input(INPUT_POST, 'age_ans', FILTER_VALIDATE_INT);
                 $prix = filter_input(INPUT_POST, 'prix_annuel', FILTER_VALIDATE_FLOAT);
                 $description = trim((string) ($_POST['description'] ?? ''));
+                // Position sur la carte (facultative) : les deux coordonnées, et dans les limites de la Tunisie
+                $latTxt = trim((string) ($_POST['latitude'] ?? ''));
+                $lonTxt = trim((string) ($_POST['longitude'] ?? ''));
+                $latitude = $latTxt === '' ? null : filter_var($latTxt, FILTER_VALIDATE_FLOAT);
+                $longitude = $lonTxt === '' ? null : filter_var($lonTxt, FILTER_VALIDATE_FLOAT);
+                if (($latitude === null) !== ($longitude === null) || $latitude === false || $longitude === false
+                    || ($latitude !== null && !CarteOlivierController::dansLaTunisie((float) $latitude, (float) $longitude))) {
+                    $errors['position'] = 'Cliquez sur la carte, à l’intérieur de la Tunisie, pour placer votre olivier.';
+                }
 
                 if (mb_strlen($variete) < 2 || mb_strlen($variete) > 80) {
                     $errors['variete'] = 'La variété doit contenir entre 2 et 80 caractères.';
@@ -92,6 +143,8 @@ class ArbreController
                         'prix_annuel' => $prix,
                         'statut' => 'en_attente',
                         'description' => $description,
+                        'latitude' => $latitude,
+                        'longitude' => $longitude,
                     ]);
                     $this->arbreModel->create($arbre);
                     AuthController::flash('success', 'Olivier proposé avec succès (en attente de validation).');
@@ -99,6 +152,9 @@ class ArbreController
                     exit;
                 }
                 $old = $_POST;
+                if (isset($errors['position'])) {
+                    unset($old['latitude'], $old['longitude']);   // position refusée : l'agriculteur la replace
+                }
             } elseif ($subAction === 'journal') {
                 $idArbre = filter_input(INPUT_POST, 'id_arbre', FILTER_VALIDATE_INT) ?: 0;
                 $journal = trim((string) ($_POST['journal_recolte'] ?? ''));

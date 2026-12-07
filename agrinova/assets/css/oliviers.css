@@ -56,3 +56,130 @@
 .status-termine { background: #E8EEF8; color: #1E4F9A; }
 .status-annule, .status-refuse { background: var(--red-soft); color: var(--red); }
 .status-valide { background: var(--mint-soft); color: var(--deep); }
+
+/* ---------- M7 outil IA : recommandation, prévision de récolte, simulation du parrainage ---------- */
+.ol-ia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.2em 2em; margin-bottom: 1.8em; padding: 1.6em 1.8em;
+    border-radius: 22px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ol-ia h2 { margin: .3em 0; font-family: var(--font-title); font-size: 1.6rem; }
+.ol-ia-intro p:last-child { margin: 0; color: var(--text-2); font-size: .92rem; line-height: 1.55; }
+.ol-ia .ol-eyebrow { color: var(--purple); }
+.ol-ia-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8em; align-items: end; }
+.ol-ia-form .field { margin: 0; }
+.ol-ia-form .btn { grid-column: 1 / -1; justify-self: start; }
+.ol-ia-res { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1em; }
+.ol-ia-res > p { margin: 0; color: var(--muted); }
+.ol-ia-card { position: relative; padding: 1.1em 1.2em; border-radius: 16px; background: #F6F0F8; border: 1px solid #E6D6EC; }
+.ol-ia-card h3 { margin: 0 0 .2em; font-size: 1.05rem; }
+.ol-ia-card ul { margin: .5em 0 .8em; padding-left: 1.1em; font-size: .84rem; color: var(--text-2); }
+.ol-ia-prix { margin: 0; font-weight: 700; color: var(--purple); }
+.ol-ia-rang { position: absolute; top: -10px; right: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: #24112D; color: #E9C2F5; font-weight: 800; font-size: .85rem; }
+.ol-prev { margin: .4em 0 0; font-size: .84rem; color: var(--purple); }
+@media (max-width: 860px) { .ol-ia { grid-template-columns: 1fr; } .ol-ia-form { grid-template-columns: 1fr; } }
+
+.ol-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.2em; align-items: start; margin-bottom: 1.2em; }
+.ol-detail-titre { margin: .2em 0; font-family: var(--font-title); font-size: 2.2rem; }
+.ol-detail-prix { margin: 0 0 .8em; color: var(--muted); }
+.ol-detail-prix b { font-family: var(--font-title); font-size: 1.6rem; color: var(--ink); }
+.ol-prevision { padding: 1.6em; border-radius: 22px; color: #fff;
+    background: radial-gradient(90% 120% at 30% 100%, #5B2A6E 0%, transparent 60%), radial-gradient(60% 80% at 90% 10%, #2D5A4A 0%, transparent 60%), #24112D; }
+.ol-prevision h2 { margin: .2em 0 0; font-family: var(--font-title); font-size: 2.3rem; color: #fff; }
+.ol-prevision p { color: #D9CCE0; }
+.ol-prev-olives { margin: .2em 0 1em; font-size: 1.05rem; }
+.ol-prev-facteurs { list-style: none; margin: 0 0 1em; padding: 0; display: grid; gap: .35em; }
+.ol-prev-facteurs li { display: flex; justify-content: space-between; padding: .45em .8em; border-radius: 10px; background: rgba(255, 255, 255, .08); font-size: .88rem; }
+.ol-prev-facteurs b { color: #E9C2F5; }
+.ol-prev-appris { padding: .6em .8em; border-radius: 10px; background: rgba(233, 194, 245, .14); font-size: .86rem; }
+.ol-prev-conf { margin-bottom: 0; font-size: .86rem; }
+.ol-parrainer-grille { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5em; align-items: start; }
+.ol-simu { padding: 1.2em 1.3em; border-radius: 16px; background: #F6F0F8; border: 1px solid #E6D6EC; }
+.ol-simu h3 { margin: 0 0 .5em; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--purple); }
+.ol-simu h3 + p { margin-top: 0; }
+.ol-simu p { display: flex; justify-content: space-between; margin: .35em 0; font-size: .92rem; }
+.ol-simu-total { padding: .5em .7em; margin: .5em 0 1.2em !important; border-radius: 10px; background: #fff; font-size: 1.05rem !important; }
+@media (max-width: 860px) { .ol-detail, .ol-parrainer-grille { grid-template-columns: 1fr; } }
+
+/* ---------- M7 outil IA : carte intelligente ---------- */
+.ol-carte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 1.5em 2.5em; align-items: center; margin-bottom: 1.8em;
+    padding: 1.6em 1.8em; border-radius: 22px; color: #fff;
+    background: radial-gradient(80% 90% at 85% 40%, #3B2148 0%, transparent 65%), #160A1C; }
+.ol-carte h2 { margin: .25em 0 .3em; font-family: var(--font-title); font-size: 1.9rem; color: #fff; }
+.ol-carte p { color: #CFC2D6; line-height: 1.55; }
+.ol-carte .ol-eyebrow { color: #E9C2F5; }
+.ol-zone-or { display: grid; gap: .15em; margin: 1em 0; padding: .9em 1.1em; border-radius: 14px; background: linear-gradient(135deg, rgba(233, 194, 245, .18), rgba(233, 194, 245, .05)); border: 1px solid rgba(233, 194, 245, .35); }
+.ol-zone-or span { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #E9C2F5; }
+.ol-zone-or b { font-family: var(--font-title); font-size: 1.5rem; color: #fff; }
+.ol-zone-or small { color: #CFC2D6; }
+.ol-depart { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; margin: 1em 0 .6em; }
+.ol-depart label { font-weight: 600; }
+.ol-depart select { padding: .45em .7em; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); color: #fff; font: inherit; }
+.ol-depart select option { color: var(--ink); }
+.ol-proches { margin: .4em 0; padding: 0; list-style: none; display: grid; gap: .35em; }
+.ol-proches a { display: flex; justify-content: space-between; gap: 1em; padding: .5em .8em; border-radius: 10px; background: rgba(255, 255, 255, .06);
+    color: #fff; text-decoration: none; font-size: .88rem; border: 1px solid transparent; }
+.ol-proches a span { color: #CFC2D6; white-space: nowrap; }
+.ol-proches a:hover, .ol-proches a.actif { border-color: #E9C2F5; background: rgba(233, 194, 245, .12); }
+.ol-note { font-size: .78rem; }
+.ol-legende { list-style: none; margin: 1em 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em 1.1em; font-size: .8rem; color: #CFC2D6; }
+.ol-legende i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: .4em; vertical-align: -1px; }
+.ol-svg { width: 100%; max-height: 620px; display: block; }
+.ol-pays { fill: #2A1733; stroke: #8E6AA0; stroke-width: 1.5; stroke-linejoin: round; }
+.ol-ville { fill: #6F5680; }
+.ol-halo { fill: rgba(233, 194, 245, .14); stroke: #E9C2F5; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ol-rayon { fill: rgba(134, 227, 206, .08); stroke: #86E3CE; stroke-width: 1.2; stroke-dasharray: 3 4; }
+.ol-maison { fill: #86E3CE; }
+.ol-zone-label { fill: #E9C2F5; font-size: 13px; font-weight: 700; }
+.ol-point circle { stroke: #160A1C; stroke-width: 2; transition: r .15s; cursor: pointer; }
+.ol-point:hover circle, .ol-point.actif circle, .ol-point:focus circle { r: 10; stroke: #fff; }
+.ol-pt-or { fill: #F2C14E; background: #F2C14E; }
+.ol-pt-argent { fill: #C9D3DC; background: #C9D3DC; }
+.ol-pt-bronze { fill: #C9824A; background: #C9824A; }
+.ol-pt-occupe { fill: #5D4A68; background: #5D4A68; }
+@media (max-width: 860px) { .ol-carte { grid-template-columns: 1fr; } .ol-svg { max-height: 460px; } }
+
+/* ---------- M7 métier avancé : calcul de l'investissement ---------- */
+.ol-prix-huile { margin: 0 0 .6em; }
+.ol-prix-huile label { font-size: .82rem; }
+.ol-prix-huile input { padding: .45em .7em; }
+.ol-gain b { color: var(--deep); }
+.ol-perte b { color: var(--red); }
+.ol-txt-gain { color: var(--deep); } .ol-txt-perte { color: var(--red); }
+
+/* ---------- M7 : carte réelle (fond OpenStreetMap, assets/js/carte-reelle.js) ---------- */
+.ol-carte-map, .ol-choix-carte, .ol-mini { position: relative; }
+.ol-carte-map.cr-active { height: 560px; }
+.ol-choix-carte { height: 340px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #EEF1EC; }
+.ol-mini { height: 220px; margin: 1em 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #EEF1EC; }
+.ol-carte-map.cr-active .ol-svg { display: none; }
+.cr-hors-ligne-msg { display: none; margin: 0; padding: .6em .8em; font-size: .8rem; color: var(--muted); }
+.ol-carte-map .cr-hors-ligne-msg { color: #CFC2D6; }
+.cr-hors-ligne .cr-hors-ligne-msg, .ol-choix-carte:not(.cr-active) .cr-hors-ligne-msg, .ol-mini:not(.cr-active) .cr-hors-ligne-msg { display: block; }
+.cr-carte { position: absolute; inset: 0; overflow: hidden; border-radius: 16px; background: #DDE6E2; cursor: grab; touch-action: none; user-select: none; }
+.cr-carte:active { cursor: grabbing; }
+.ol-choix-carte .cr-carte { cursor: crosshair; }
+.cr-fond img { position: absolute; width: 256px; height: 256px; max-width: none; }
+.cr-calque { position: absolute; inset: 0; pointer-events: none; }
+.cr-calque > * { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; }
+.cr-point { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 3px solid #fff; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
+.cr-point:hover, .cr-point:focus-visible { transform: translate(-50%, -50%) scale(1.35); outline: none; }
+.cr-or { background: #E0A92E; } .cr-argent { background: #9AA7B3; } .cr-bronze { background: #B8692E; } .cr-occupe { background: #6B5577; }
+.cr-choix { width: 22px; height: 22px; background: var(--deep); pointer-events: none; }
+.cr-zone { border-radius: 50%; background: rgba(224, 169, 46, .16); border: 2px dashed #E0A92E; pointer-events: none !important; }
+.cr-rayon { border-radius: 50%; background: rgba(15, 81, 50, .08); border: 2px dashed var(--deep); pointer-events: none !important; }
+.cr-maison { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--deep); color: #fff; font-size: 1.1rem; }
+.cr-zoom { position: absolute; right: 12px; width: 34px; height: 34px; border-radius: 10px; border: 0; background: #fff; color: var(--ink);
+    font-size: 1.25rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.cr-zoom-plus { top: 12px; } .cr-zoom-moins { top: 52px; }
+.cr-zoom:disabled { opacity: .4; cursor: default; }
+.cr-credit { position: absolute; right: 0; bottom: 0; padding: 2px 6px; background: rgba(255, 255, 255, .85); font-size: 11px; border-top-left-radius: 6px; }
+.cr-credit a { color: #333; }
+.cr-popup { position: absolute; left: 12px; bottom: 28px; z-index: 2; max-width: 300px; display: grid; gap: .4em; padding: .9em 1em; border-radius: 14px;
+    background: #fff; color: var(--ink); box-shadow: 0 12px 30px rgba(0, 0, 0, .3); }
+.cr-popup[hidden] { display: none; }
+.cr-popup span { font-size: .82rem; color: var(--text-2); line-height: 1.45; }
+.cr-popup .btn { justify-self: start; }
+.cr-popup-fermer { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 1.2rem; cursor: pointer; color: var(--muted); }
+@media (max-width: 860px) { .ol-carte-map.cr-active { height: 420px; } }
+.cr-fonds { position: absolute; left: 12px; top: 12px; display: flex; padding: 3px; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.cr-fond-btn { padding: .35em .8em; border: 0; border-radius: 8px; background: none; font: inherit; font-size: .8rem; font-weight: 700; color: var(--text-2); cursor: pointer; }
+.cr-fond-btn.actif { background: var(--night, #06120D); color: #fff; }

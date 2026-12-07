@@ -35,7 +35,7 @@ $_SESSION['LAST_ACTIVITY'] = time();
 header('X-Frame-Options: DENY');                                   // anti clickjacking
 header('X-Content-Type-Options: nosniff');                         // pas de devinette du type MIME
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"); // limite le XSS
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org https://api.maptiler.com"); // limite le XSS
 header('Cache-Control: no-store');                                 // pages protégées non rejouables avec « Précédent »
 
 // --------------------------------------------------------------
