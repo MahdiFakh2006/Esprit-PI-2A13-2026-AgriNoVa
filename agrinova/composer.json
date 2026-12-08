@@ -1,0 +1,16 @@
+{
+    "name": "agrinova/agrinova",
+    "description": "AgriNoVa — plateforme agricole (PHP MVC). Dépendance : SDK officiel Anthropic pour la traduction IA des produits (Module 2).",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "anthropic-ai/sdk": "^1.0",
+        "guzzlehttp/guzzle": "^7.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "php-http/discovery": true
+        }
+    }
+}

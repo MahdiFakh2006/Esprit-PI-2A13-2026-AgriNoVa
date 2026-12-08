@@ -52,11 +52,23 @@ require_once __DIR__ . '/controllers/BiometrieController.php';
 require_once __DIR__ . '/controllers/CategorieController.php';  // Module 2 : Marketplace
 require_once __DIR__ . '/controllers/ProduitController.php';
 require_once __DIR__ . '/controllers/CommandeController.php';
+require_once __DIR__ . '/controllers/StockController.php';      // M2 (Eya) : stock intelligent
+require_once __DIR__ . '/controllers/SMSController.php';        // M2 (Eya) : notifications SMS (Twilio)
+// M2 — fonctionnalités avancées d'Eya : favoris, promotions, avis, factures PDF, traduction IA
+require_once __DIR__ . '/config/helpers_avance.php';
+require_once __DIR__ . '/controllers/FavorisController.php';
+require_once __DIR__ . '/controllers/PromotionController.php';
+require_once __DIR__ . '/controllers/AvisController.php';
+require_once __DIR__ . '/controllers/FactureController.php';
+require_once __DIR__ . '/controllers/TraductionController.php';
 require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
 require_once __DIR__ . '/controllers/InscriptionController.php';
 require_once __DIR__ . '/controllers/ChatbotFormationController.php'; // M6 : assistant IA des formations
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
+require_once __DIR__ . '/controllers/EvaluationController.php';      // M5 : satisfaction
+require_once __DIR__ . '/controllers/NotificationController.php';    // M5 : notifications
+require_once __DIR__ . '/controllers/ReclamationStatsController.php'; // M5 : âge, SLA, classement
 require_once __DIR__ . '/controllers/EquipementController.php';
 require_once __DIR__ . '/controllers/RecommandationLocationController.php'; // M4 : outil IA de recommandation // Module 4 : Location d’équipements
 require_once __DIR__ . '/controllers/ReservationController.php';
@@ -74,11 +86,21 @@ $biometrieController = new BiometrieController($authController);
 $categorieController = new CategorieController();
 $produitController = new ProduitController();
 $commandeController = new CommandeController();
+$favorisController = new FavorisController();
+$promotionController = new PromotionController();
+$avisController = new AvisController();
+$factureController = new FactureController();
+$traductionController = new TraductionController();
 $formationController = new FormationController();
 $inscriptionController = new InscriptionController();
 $chatbotController = new ChatbotFormationController();
+$stockController = new StockController();
+$smsController = new SMSController();
 $reclamationController = new ReclamationController();
 $reponseController = new ReponseController($reclamationController);
+$evaluationController = new EvaluationController($reclamationController);
+$notificationController = new NotificationController();
+$reclamationStatsController = new ReclamationStatsController();
 $equipementController = new EquipementController();
 $recoLocationController = new RecommandationLocationController();
 $reservationController = new ReservationController($equipementController);
@@ -181,6 +203,43 @@ switch ($action) {
         require __DIR__ . '/views/verify_email.php';
         break;
 
+    // ---------- M1 : mot de passe oublié (code par e-mail, puis nouveau mot de passe) ----------
+    case 'mot_de_passe_oublie':
+    case 'mot_de_passe_reinitialiser':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=' . AuthController::homeAction());
+            exit;
+        }
+        $errors = [];
+        $old = [];
+        if ($action === 'mot_de_passe_oublie') {
+            if ($isPost) {
+                $errors = $authController->requestPasswordReset($_POST);
+                if (!$errors) {
+                    header('Location: index.php?action=mot_de_passe_reinitialiser');
+                    exit;
+                }
+                $old = ['email' => (string) ($_POST['email'] ?? '')];
+            }
+            require __DIR__ . '/views/mot_de_passe_oublie.php';
+            break;
+        }
+        $resetEmail = AuthController::pendingResetEmail();
+        if ($resetEmail === null) {
+            header('Location: index.php?action=mot_de_passe_oublie');
+            exit;
+        }
+        if ($isPost) {
+            $errors = $authController->resetPassword($_POST);
+            if (!$errors) {
+                AuthController::flash('success', 'Mot de passe modifié. Vous pouvez vous connecter avec le nouveau.');
+                header('Location: index.php?action=login');
+                exit;
+            }
+        }
+        require __DIR__ . '/views/mot_de_passe_reinitialiser.php';
+        break;
+
     // ---------- Nouveau code de vérification (POST + CSRF) ----------
     case 'verify_resend':
         if ($isPost) {
@@ -206,6 +265,7 @@ switch ($action) {
     case 'dashboard':
         AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
         $user = $authController->findById(AuthController::currentUserId());
+        $alertesStock = AuthController::hasRole('vendeur') ? $stockController->alertesVendeur(AuthController::currentUserId()) : []; // M2 : stock bas
         require __DIR__ . '/views/user_space.php';
         break;
 
@@ -947,6 +1007,10 @@ switch ($action) {
         $result = $produitController->search($_GET, null, ProduitController::PER_PAGE_CATALOGUE);
         $categories = $categorieController->all();
         $canBuy = AuthController::hasRole('agriculteur');
+        $favorisIds = $canBuy ? $favorisController->idsDe(AuthController::currentUserId()) : []; // [AgriNoVa+] ♥ / ♡
+        $langueCatalogue = TraductionController::langueCourante();                    // [AgriNoVa+] FR / AR / EN
+        $traductionController->appliquer($result['produits'], $langueCatalogue);       // affichage seulement (base inchangée)
+        $langue = $langueCatalogue;
         require __DIR__ . '/views/catalogue.php';
         break;
 
@@ -959,6 +1023,12 @@ switch ($action) {
             exit;
         }
         $canBuy = AuthController::hasRole('agriculteur');
+        $langue = TraductionController::langueCourante();
+        $traductionController->appliquer([$produit], $langue); // [AgriNoVa+] langue choisie
+        $favorisIds = $canBuy ? $favorisController->idsDe(AuthController::currentUserId()) : [];
+        // [AgriNoVa+] avis du produit + commandes reçues que le client peut encore noter
+        $avisData = $avisController->forProduit($produit->getId());
+        $commandesEligibles = $canBuy ? $avisController->commandesEligibles(AuthController::currentUserId(), $produit->getId()) : [];
         require __DIR__ . '/views/produit_detail.php';
         break;
 
@@ -1015,25 +1085,39 @@ switch ($action) {
             ? 'produit_detail&id=' . (int) ($_POST['id'] ?? 0) : 'panier'));
         exit;
 
+    // Formulaire de livraison + paiement (GET = affichage, POST = enregistrement de la commande)
+    case 'commande_formulaire':
     case 'commande_valider':
         AuthController::requireRole('agriculteur');
-        if (!$isPost) {
-            http_response_code(405);
-            exit('Méthode non autorisée.');
+        $errors = [];
+        $old = [];
+        if ($isPost) {
+            [$errors, $idCommande] = $commandeController->placeOrder($_POST, AuthController::currentUserId());
+            if (!$errors) {
+                $smsController->notifierCommandeCreee((int) $idCommande); // [AgriNoVa+] SMS de confirmation automatique
+                AuthController::flash('success', 'Commande n° ' . $idCommande . ' enregistrée. Merci pour votre achat !');
+                header('Location: index.php?action=mes_commandes');
+                exit;
+            }
+            $old = $_POST;
+            unset($old['carte_numero'], $old['carte_cvv']); // on ne réaffiche jamais le numéro ni le CVV
         }
-        [$error, $idCommande] = $commandeController->placeOrder($_POST, AuthController::currentUserId());
-        if ($error !== null) {
-            AuthController::flash('error', $error);
+        $cart = $commandeController->cartDetails();
+        if (!$cart['lignes']) {
+            AuthController::flash('error', 'Votre panier est vide.');
             header('Location: index.php?action=panier');
-        } else {
-            AuthController::flash('success', 'Commande n° ' . $idCommande . ' enregistrée. Merci pour votre achat !');
-            header('Location: index.php?action=mes_commandes');
+            exit;
         }
-        exit;
+        require __DIR__ . '/views/commande_form.php';
+        break;
 
     case 'mes_commandes':
         AuthController::requireRole('agriculteur');
         $commandes = $commandeController->myOrders(AuthController::currentUserId());
+        $avisDeposes = $avisController->pairesDeposees(AuthController::currentUserId()); // [AgriNoVa+]
+        $idsCommandes = array_map(fn($c) => $c->getId(), $commandes);
+        $livraisons = $commandeController->deliveryStatuses($idsCommandes);           // [AgriNoVa+] expédiée / livrée
+        $facturesParCommande = $factureController->mapParCommande($idsCommandes);     // [AgriNoVa+] lien vers la facture
         require __DIR__ . '/views/mes_commandes.php';
         break;
 
@@ -1044,7 +1128,49 @@ switch ($action) {
             exit('Méthode non autorisée.');
         }
         $error = $commandeController->changeStatus((int) ($_POST['id'] ?? 0), 'annulee', $_POST, AuthController::currentUserId());
+        if ($error === null) {
+            $smsController->notifierStatutCommande((int) ($_POST['id'] ?? 0), 'annulee'); // [AgriNoVa+]
+        }
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Commande annulée.');
+        header('Location: index.php?action=mes_commandes');
+        exit;
+
+    case 'commande_edit':
+        AuthController::requireRole('agriculteur');
+        $commande = $commandeController->findOrder((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        if ($commande === null || $commande->getStatut() !== 'en_attente') {
+            AuthController::flash('error', $commande === null ? 'Commande introuvable.' : 'Seule une commande en attente peut être modifiée.');
+            header('Location: index.php?action=mes_commandes');
+            exit;
+        }
+        $errors = [];
+        $old = [
+            'adresse' => $commande->getAdresse(), 'ville' => $commande->getVille(), 'code_postal' => $commande->getCodePostal(),
+            'telephone' => $commande->getTelephone(), 'mode_paiement' => $commande->getModePaiement(),
+            'carte_titulaire' => $commande->getCarteTitulaire(),
+        ];
+        if ($isPost) {
+            $errors = $commandeController->updateOrder($commande->getId(), $_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Commande n° ' . $commande->getId() . ' modifiée.');
+                header('Location: index.php?action=mes_commandes');
+                exit;
+            }
+            $old = $_POST;
+            unset($old['carte_numero'], $old['carte_cvv']);
+        }
+        $mode = 'agriculteur';
+        require __DIR__ . '/views/commande_edit.php';
+        break;
+
+    case 'commande_supprimer':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $commandeController->deleteOrder((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Commande supprimée.');
         header('Location: index.php?action=mes_commandes');
         exit;
 
@@ -1053,6 +1179,7 @@ switch ($action) {
         AuthController::requireRole('vendeur');
         $result = $produitController->search($_GET, AuthController::currentUserId());
         $categories = $categorieController->all();
+        $alertesStock = $stockController->alertesVendeur(AuthController::currentUserId()); // [AgriNoVa+] alerte stock <= 5
         require __DIR__ . '/views/mes_produits.php';
         break;
 
@@ -1061,8 +1188,10 @@ switch ($action) {
         $errors = [];
         $old = ['stock' => '0'];
         if ($isPost) {
-            $errors = $produitController->create($_POST, $_FILES, AuthController::currentUserId());
+            [$errors] = $traductionController->validerChamps($_POST); // [AgriNoVa+] traductions vérifiées AVANT d'enregistrer
+            $errors = $errors ?: $produitController->create($_POST, $_FILES, AuthController::currentUserId());
             if (!$errors) {
+                $traductionController->enregistrerDepuisFormulaireProduit((int) Database::getConnexion()->lastInsertId(), $_POST, AuthController::currentUserId());
                 AuthController::flash('success', 'Produit ajouté.');
                 header('Location: index.php?action=mes_produits');
                 exit;
@@ -1091,14 +1220,17 @@ switch ($action) {
             'stock' => (string) $editProduit->getStock(), 'id_categorie' => (string) $editProduit->getIdCategorie(),
         ];
         if ($isPost) {
-            $errors = $produitController->update($id, $_POST, $_FILES, AuthController::currentUserId());
+            [$errors] = $traductionController->validerChamps($_POST); // [AgriNoVa+]
+            $errors = $errors ?: $produitController->update($id, $_POST, $_FILES, AuthController::currentUserId());
             if (!$errors) {
+                $traductionController->enregistrerDepuisFormulaireProduit($id, $_POST, AuthController::currentUserId());
                 AuthController::flash('success', 'Produit modifié.');
                 header('Location: index.php?action=mes_produits');
                 exit;
             }
             $old = $_POST;
         }
+        $traductionsProduit = $traductionController->pourProduit($id); // [AgriNoVa+]
         $mode = 'vendeur';
         $categories = $categorieController->all();
         $vendeurs = [];
@@ -1114,6 +1246,74 @@ switch ($action) {
         $error = $produitController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Produit supprimé.');
         header('Location: index.php?action=mes_produits');
+        exit;
+
+    // =====================================================================
+    // [AgriNoVa+] MODULE 2 — FONCTIONNALITÉS AVANCÉES : promotions et avis
+    // (le stock intelligent est branché dans CommandeController::placeOrder et dans les vues vendeur)
+    // =====================================================================
+
+    // ---------- Promotions automatiques : le vendeur gère les réductions de SES produits ----------
+    case 'mes_promotions':
+        AuthController::requireRole('vendeur');
+        $errors = [];
+        $old = [];
+        if (isset($_GET['produit'])) {
+            $old['id_produit'] = (string) (int) $_GET['produit']; // lien « Promotion » de « Mes produits »
+        }
+        if ($isPost) {
+            $errors = $promotionController->create($_POST, AuthController::currentUserId());
+            if (!$errors) {
+                AuthController::flash('success', 'Promotion enregistrée : le prix réduit s’applique automatiquement pendant la période choisie.');
+                header('Location: index.php?action=mes_promotions');
+                exit;
+            }
+            $old = $_POST;
+        }
+        $promotions = $promotionController->mesPromotions(AuthController::currentUserId());
+        $produitsVendeur = $promotionController->produitsDuVendeur(AuthController::currentUserId());
+        require __DIR__ . '/views/mes_promotions.php';
+        break;
+
+    case 'mes_promotion_delete':
+        AuthController::requireRole('vendeur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $promotionController->delete((int) ($_POST['id'] ?? 0), $_POST, AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Promotion supprimée.');
+        header('Location: index.php?action=mes_promotions');
+        exit;
+
+    // ---------- Avis et notation : l'agriculteur note un produit reçu ----------
+    case 'avis_ajouter':
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $errors = $avisController->create($_POST, AuthController::currentUserId());
+        AuthController::flash($errors ? 'error' : 'success', $errors ? (string) reset($errors) : 'Merci ! Votre avis a été publié.');
+        header('Location: index.php?action=produit_detail&id=' . (int) ($_POST['id_produit'] ?? 0) . '#avis');
+        exit;
+
+    // ---------- BACK OFFICE : modération des avis ----------
+    case 'admin_avis':
+        AuthController::requireRole('admin');
+        $result = $avisController->adminSearch($_GET);
+        require __DIR__ . '/views/admin_avis.php';
+        break;
+
+    case 'admin_avis_delete':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $avisController->delete((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Avis supprimé.');
+        header('Location: index.php?action=admin_avis&page=' . max(1, (int) ($_POST['page'] ?? 1)));
         exit;
 
     // ---------- BACK OFFICE : catégories (CRUD) ----------
@@ -1188,8 +1388,10 @@ switch ($action) {
         $errors = [];
         $old = ['stock' => '0'];
         if ($isPost) {
-            $errors = $produitController->create($_POST, $_FILES, null);
+            [$errors] = $traductionController->validerChamps($_POST); // [AgriNoVa+]
+            $errors = $errors ?: $produitController->create($_POST, $_FILES, null);
             if (!$errors) {
+                $traductionController->enregistrerDepuisFormulaireProduit((int) Database::getConnexion()->lastInsertId(), $_POST, null);
                 AuthController::flash('success', 'Produit ajouté.');
                 header('Location: index.php?action=admin_produits');
                 exit;
@@ -1219,14 +1421,17 @@ switch ($action) {
             'id_vendeur' => (string) $editProduit->getIdVendeur(),
         ];
         if ($isPost) {
-            $errors = $produitController->update($id, $_POST, $_FILES, null);
+            [$errors] = $traductionController->validerChamps($_POST); // [AgriNoVa+]
+            $errors = $errors ?: $produitController->update($id, $_POST, $_FILES, null);
             if (!$errors) {
+                $traductionController->enregistrerDepuisFormulaireProduit($id, $_POST, null);
                 AuthController::flash('success', 'Produit modifié.');
                 header('Location: index.php?action=admin_produits');
                 exit;
             }
             $old = $_POST;
         }
+        $traductionsProduit = $traductionController->pourProduit($id); // [AgriNoVa+]
         $mode = 'admin';
         $categories = $categorieController->all();
         $vendeurs = $produitController->getVendeurs();
@@ -1248,6 +1453,10 @@ switch ($action) {
     case 'admin_commandes':
         AuthController::requireRole('admin');
         $result = $commandeController->search($_GET);
+        $idsCommandes = array_map(fn($c) => $c->getId(), $result['commandes']);
+        $livraisons = $commandeController->deliveryStatuses($idsCommandes);       // [AgriNoVa+]
+        $facturesParCommande = $factureController->mapParCommande($idsCommandes); // [AgriNoVa+]
+        $smsParCommande = $smsController->statutsParCommande($idsCommandes);      // [AgriNoVa+]
         require __DIR__ . '/views/admin_commandes.php';
         break;
 
@@ -1258,8 +1467,360 @@ switch ($action) {
             exit('Méthode non autorisée.');
         }
         $error = $commandeController->changeStatus((int) ($_POST['id'] ?? 0), (string) ($_POST['statut'] ?? ''), $_POST, null);
+        if ($error === null) { // [AgriNoVa+] facture automatique à la validation + SMS au client
+            $idCmd = (int) ($_POST['id'] ?? 0);
+            $nouveauStatut = (string) ($_POST['statut'] ?? '');
+            if ($nouveauStatut === 'confirmee' && ($errFacture = $factureController->genererPourCommande($idCmd)) !== null) {
+                AuthController::flash('error', $errFacture);
+            }
+            $smsController->notifierStatutCommande($idCmd, $nouveauStatut);
+        }
         AuthController::flash($error ? 'error' : 'success', $error ?? 'Statut de la commande modifié.');
         header('Location: index.php?action=admin_commandes');
+        exit;
+
+    case 'admin_commande_edit':
+        AuthController::requireRole('admin');
+        $commande = $commandeController->findOrder((int) ($_GET['id'] ?? 0), null);
+        if ($commande === null || $commande->getStatut() !== 'en_attente') {
+            AuthController::flash('error', $commande === null ? 'Commande introuvable.' : 'Seule une commande en attente peut être modifiée.');
+            header('Location: index.php?action=admin_commandes');
+            exit;
+        }
+        $errors = [];
+        $old = [
+            'adresse' => $commande->getAdresse(), 'ville' => $commande->getVille(), 'code_postal' => $commande->getCodePostal(),
+            'telephone' => $commande->getTelephone(), 'mode_paiement' => $commande->getModePaiement(),
+            'carte_titulaire' => $commande->getCarteTitulaire(),
+        ];
+        if ($isPost) {
+            $errors = $commandeController->updateOrder($commande->getId(), $_POST, null);
+            if (!$errors) {
+                AuthController::flash('success', 'Commande n° ' . $commande->getId() . ' modifiée.');
+                header('Location: index.php?action=admin_commandes');
+                exit;
+            }
+            $old = $_POST;
+            unset($old['carte_numero'], $old['carte_cvv']);
+        }
+        $mode = 'admin';
+        require __DIR__ . '/views/commande_edit.php';
+        break;
+
+    case 'admin_commande_supprimer':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idFactureCmd = $factureController->idPourCommande((int) ($_POST['id'] ?? 0)); // [AgriNoVa+] avant la suppression
+        $error = $commandeController->deleteOrder((int) ($_POST['id'] ?? 0), $_POST, null);
+        if ($error === null) {
+            $factureController->annulerSuiteSuppression($idFactureCmd, (int) ($_POST['id'] ?? 0)); // facture conservée mais annulée
+        }
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Commande supprimée.');
+        header('Location: index.php?action=admin_commandes');
+        exit;
+
+    // =====================================================================
+    // [AgriNoVa+] MODULE 2 — FAVORIS (WISHLIST)
+    // =====================================================================
+
+    // ---------- Front Office : ma liste de favoris (chaque client ne voit que la sienne) ----------
+    case 'favoris':
+        AuthController::requireRole('agriculteur');
+        $favoris = $favorisController->mesFavoris(AuthController::currentUserId());
+        $favorisIds = array_map(fn(FavorisModel $f) => $f->getIdProduit(), $favoris);
+        $canBuy = true;
+        require __DIR__ . '/views/favoris.php';
+        break;
+
+    // ---------- Ajouter / retirer un favori (POST + CSRF) ----------
+    case 'favori_ajouter':
+    case 'favori_retirer':
+        // Utilisateur non connecté : on l'invite à se connecter avant d'ajouter un favori
+        if (!AuthController::isAuthenticated()) {
+            AuthController::flash('error', 'Connectez-vous pour ajouter des produits à vos favoris.');
+            header('Location: index.php?action=login');
+            exit;
+        }
+        AuthController::requireRole('agriculteur');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $resultat = $action === 'favori_ajouter'
+            ? $favorisController->ajouter($_POST, AuthController::currentUserId())
+            : $favorisController->retirer($_POST, AuthController::currentUserId());
+        AuthController::flash($resultat['ok'] ? 'success' : 'error', $resultat['message']);
+        header('Location: ' . FavorisController::urlRetour((string) ($_POST['retour'] ?? '')));
+        exit;
+
+    // ---------- Back Office : consulter, rechercher et supprimer les favoris des clients ----------
+    case 'admin_favoris':
+        AuthController::requireRole('admin');
+        $result = $favorisController->search($_GET);
+        $stats = $favorisController->stats();
+        require __DIR__ . '/views/admin_favoris.php';
+        break;
+
+    case 'admin_favori_supprimer':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $favorisController->supprimerAdmin((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Favori supprimé.');
+        header('Location: index.php?action=admin_favoris&page=' . max(1, (int) ($_POST['retour_page'] ?? 1)));
+        exit;
+
+    // =====================================================================
+    // [AgriNoVa+] MODULE 2 — MÉTIERS AVANCÉS : livraison + SMS, factures PDF, traduction IA
+    // =====================================================================
+
+    // ---------- Suivi de livraison (admin) : expédiée → livrée, avec SMS au client ----------
+    case 'admin_commande_livraison':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idCmd = (int) ($_POST['id'] ?? 0);
+        $etape = (string) ($_POST['etape'] ?? '');
+        $error = $commandeController->changeDeliveryStatus($idCmd, $etape, $_POST);
+        if ($error === null) {
+            if ($etape === 'livree') {
+                $factureController->synchroniserPaiement($idCmd); // espèces encaissées à la livraison → facture payée
+            }
+            $smsController->notifierStatutCommande($idCmd, $etape);
+        }
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Commande n° ' . $idCmd . ' : ' . mb_strtolower(CommandeController::livraisonLabel($etape)) . '. Le client a été prévenu par SMS.');
+        header('Location: index.php?action=admin_commandes');
+        exit;
+
+    // ---------- SMS : préférences du client (consentement aux promotions) ----------
+    case 'sms_preferences':
+        AuthController::requireRole('agriculteur');
+        if ($isPost) {
+            $error = $smsController->changerConsentement(AuthController::currentUserId(), $_POST);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Préférences SMS enregistrées.');
+            header('Location: index.php?action=sms_preferences');
+            exit;
+        }
+        $user = $authController->findById(AuthController::currentUserId());
+        $telCompte = $user ? SMSService::normaliserNumero($user->getTelephone()) : null;
+        $telephoneMasque = $telCompte !== null ? SMSService::masquer($telCompte) : 'numéro non valide pour les SMS';
+        $consentement = $smsController->consentement(AuthController::currentUserId());
+        $historique = $smsController->historiqueClient(AuthController::currentUserId());
+        require __DIR__ . '/views/sms_preferences.php';
+        break;
+
+    // ---------- SMS : Back Office ----------
+    case 'admin_sms':
+    case 'admin_sms_test':
+    case 'admin_sms_campagne':
+        AuthController::requireRole('admin');
+        $errorsTest = $errorsPromo = $oldTest = $oldPromo = [];
+        if ($isPost && $action === 'admin_sms_test') {
+            $errorsTest = $smsController->envoyerTest($_POST);
+            if (!$errorsTest) {
+                AuthController::flash('success', 'SMS de test ' . ($smsController->getService()->isSimulation() ? 'simulé et enregistré.' : 'envoyé via Twilio.'));
+                header('Location: index.php?action=admin_sms');
+                exit;
+            }
+            $oldTest = $_POST;
+        } elseif ($isPost && $action === 'admin_sms_campagne') {
+            [$errorsPromo, $bilan] = $smsController->envoyerCampagne($_POST);
+            if (!$errorsPromo) {
+                AuthController::flash('success', sprintf('Campagne : %d envoyé(s), %d échec(s), %d déjà reçu(s) aujourd’hui.', $bilan['envoyes'], $bilan['echecs'], $bilan['ignores']));
+                header('Location: index.php?action=admin_sms');
+                exit;
+            }
+            $oldPromo = $_POST;
+        }
+        try {
+            $result = $smsController->search($_GET);
+            $stats = $smsController->stats();
+        } catch (PDOException $e) {
+            AuthController::flash('error', 'Tables SMS absentes : exécutez database/m2_sms_notifications.sql dans phpMyAdmin.');
+            header('Location: index.php?action=admin');
+            exit;
+        }
+        $modeSms = $smsController->getService()->getMode();
+        $sidMasque = $smsController->getService()->sidMasque();
+        $nbConsentements = $smsController->nbConsentements();
+        require __DIR__ . '/views/admin_sms.php';
+        break;
+
+    case 'admin_sms_renvoyer':
+    case 'admin_sms_actualiser':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $action === 'admin_sms_renvoyer'
+            ? $smsController->renvoyer((int) ($_POST['id'] ?? 0), $_POST)
+            : $smsController->actualiserStatut((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? ($action === 'admin_sms_renvoyer' ? 'SMS renvoyé.' : 'Statut Twilio actualisé.'));
+        parse_str((string) ($_POST['retour'] ?? ''), $retour);
+        $retour = array_intersect_key($retour, array_flip(['statut', 'type', 'q', 'page']));
+        header('Location: index.php?' . http_build_query(['action' => 'admin_sms'] + $retour));
+        exit;
+
+    // ---------- Factures : Front Office (le client ne voit que les siennes) ----------
+    case 'mes_factures':
+        AuthController::requireRole('agriculteur');
+        try {
+            $factures = $factureController->mesFactures(AuthController::currentUserId());
+        } catch (PDOException $e) {
+            $factures = [];
+        }
+        require __DIR__ . '/views/mes_factures.php';
+        break;
+
+    case 'facture_detail':
+    case 'facture_pdf':
+        AuthController::requireRole('agriculteur', 'admin');
+        $isAdmin = AuthController::hasRole('admin');
+        // Autorisation : un agriculteur n'obtient QUE ses factures (sinon « introuvable », sans divulguer l'existence)
+        $facture = $factureController->find((int) ($_GET['id'] ?? 0), $isAdmin ? null : AuthController::currentUserId());
+        if ($facture === null) {
+            AuthController::flash('error', 'Facture introuvable.');
+            header('Location: index.php?action=' . ($isAdmin ? 'admin_factures' : 'mes_factures'));
+            exit;
+        }
+        if ($action === 'facture_pdf') {
+            $factureController->envoyerPdf($facture, !empty($_GET['voir']));
+            exit;
+        }
+        $errors = [];
+        require __DIR__ . '/views/facture_detail.php';
+        break;
+
+    // ---------- Factures : Back Office ----------
+    case 'admin_factures':
+        AuthController::requireRole('admin');
+        try {
+            $result = $factureController->search($_GET);
+            $stats = $factureController->stats();
+        } catch (PDOException $e) {
+            AuthController::flash('error', 'Tables de facturation absentes : exécutez database/m2_factures.sql dans phpMyAdmin.');
+            header('Location: index.php?action=admin');
+            exit;
+        }
+        require __DIR__ . '/views/admin_factures.php';
+        break;
+
+    case 'admin_factures_generer':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        [$nb, $error] = $factureController->genererManquantes($_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? $nb . ' facture(s) générée(s).');
+        header('Location: index.php?action=admin_factures');
+        exit;
+
+    case 'admin_facture_payer':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $error = $factureController->marquerPayee((int) ($_POST['id'] ?? 0), $_POST);
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Facture marquée comme payée.');
+        header('Location: index.php?action=facture_detail&id=' . (int) ($_POST['id'] ?? 0));
+        exit;
+
+    case 'admin_facture_annuler':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $errors = $factureController->annuler((int) ($_POST['id'] ?? 0), $_POST);
+        if (!$errors) {
+            AuthController::flash('success', 'Facture annulée.');
+            header('Location: index.php?action=facture_detail&id=' . (int) ($_POST['id'] ?? 0));
+            exit;
+        }
+        $facture = $factureController->find((int) ($_POST['id'] ?? 0), null);
+        if ($facture === null) {
+            AuthController::flash('error', 'Facture introuvable.');
+            header('Location: index.php?action=admin_factures');
+            exit;
+        }
+        $isAdmin = true;
+        require __DIR__ . '/views/facture_detail.php';
+        break;
+
+    // ---------- Traduction IA : génération (AJAX, réponse JSON) ----------
+    case 'traduction_generer':
+        AuthController::requireRole('vendeur', 'admin');
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$isPost) {
+            http_response_code(405);
+            echo json_encode(['ok' => false, 'message' => 'Méthode non autorisée.']);
+            exit;
+        }
+        $reponse = $traductionController->generer($_POST, AuthController::hasRole('admin') ? null : AuthController::currentUserId());
+        echo json_encode($reponse, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+
+    // ---------- Traduction IA : liste et gestion (vendeur : ses produits ; admin : tous) ----------
+    case 'traductions':
+    case 'traduction_produit':
+        AuthController::requireRole('vendeur', 'admin');
+        $isAdmin = AuthController::hasRole('admin');
+        $ownerId = $isAdmin ? null : AuthController::currentUserId();
+        $detail = null;
+        $liste = null;
+        $errors = [];
+        $old = [];
+        try {
+            if ($action === 'traduction_produit') {
+                $idProduit = (int) ($_GET['id'] ?? 0);
+                if ($isPost) {
+                    $errors = $traductionController->enregistrer($idProduit, $_POST, $ownerId);
+                    if (!$errors) {
+                        AuthController::flash('success', ($_POST['publier'] ?? '') === '1' ? 'Traductions validées et publiées dans le catalogue.' : 'Traductions enregistrées comme brouillon.');
+                        header('Location: index.php?action=traduction_produit&id=' . $idProduit);
+                        exit;
+                    }
+                    $old = $_POST;
+                }
+                $detail = $traductionController->detail($idProduit, $ownerId);
+                if ($detail === null) {
+                    AuthController::flash('error', 'Produit introuvable ou non autorisé.');
+                    header('Location: index.php?action=traductions');
+                    exit;
+                }
+            } else {
+                $liste = $traductionController->liste($_GET, $ownerId);
+            }
+        } catch (PDOException $e) {
+            error_log('Traductions : ' . $e->getMessage());
+            AuthController::flash('error', 'Table des traductions absente : exécutez database/m2_traductions.sql dans phpMyAdmin.');
+            header('Location: index.php?action=' . ($isAdmin ? 'admin' : 'dashboard'));
+            exit;
+        }
+        require __DIR__ . '/views/traduction_produit.php';
+        break;
+
+    case 'traduction_supprimer':
+        AuthController::requireRole('vendeur', 'admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idProduit = (int) ($_POST['id_produit'] ?? 0);
+        $error = $traductionController->supprimer($idProduit, (string) ($_POST['langue'] ?? ''), $_POST,
+            AuthController::hasRole('admin') ? null : AuthController::currentUserId());
+        AuthController::flash($error ? 'error' : 'success', $error ?? 'Traduction supprimée : le catalogue affichera le texte original pour cette langue.');
+        header('Location: index.php?action=traduction_produit&id=' . $idProduit);
         exit;
 
     // =====================================================================
@@ -1533,21 +2094,137 @@ switch ($action) {
     case 'mes_reclamations':
         AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
         $result = $reclamationController->listForUser(AuthController::currentUserId(), $_GET);
+        $myPoints = $reclamationStatsController->pointsOf(AuthController::currentUserId());
+        $myRank = $reclamationStatsController->rankOf(AuthController::currentUserId());
+        $unreadIds = $notificationController->unreadReclamationIds(AuthController::currentUserId());
         require __DIR__ . '/views/mes_reclamations.php';
         break;
 
     case 'reclamation_detail':
+    case 'reclamation_message':
         AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        $errors = [];
+        $old = [];
+        if ($action === 'reclamation_message') {
+            if (!$isPost) {
+                http_response_code(405);
+                exit('Méthode non autorisée.');
+            }
+            $idRec = (int) ($_POST['id_reclamation'] ?? 0);
+            $errors = $reponseController->create($idRec, AuthController::currentUserId(), $_POST);
+            if (!$errors || isset($errors['global'])) {
+                AuthController::flash($errors ? 'error' : 'success', $errors['global'] ?? 'Message envoyé au support.');
+                header('Location: index.php?action=reclamation_detail&id=' . $idRec);
+                exit;
+            }
+            $old = $_POST;
+        } else {
+            $idRec = (int) ($_GET['id'] ?? 0);
+        }
         // findForUser : un client ne peut ouvrir que SES réclamations
-        $rec = $reclamationController->findForUser((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        $rec = $reclamationController->findForUser($idRec, AuthController::currentUserId());
         if ($rec === null) {
             AuthController::flash('error', 'Réclamation introuvable.');
             header('Location: index.php?action=mes_reclamations');
             exit;
         }
+        $notificationController->markReadForReclamation(AuthController::currentUserId(), $rec->getId());
         $reponses = $reponseController->listByReclamation($rec->getId());
+        $evaluation = $evaluationController->findByReclamation($rec->getId());
+        $evalErrors = $_SESSION['eval_errors'] ?? [];
+        $evalOld = $_SESSION['eval_old'] ?? [];
+        unset($_SESSION['eval_errors'], $_SESSION['eval_old']);
         require __DIR__ . '/views/reclamation_detail.php';
         break;
+
+    case 'reclamation_pdf':
+    case 'admin_reclamation_pdf':
+        $pdfAdmin = $action === 'admin_reclamation_pdf';
+        $pdfAdmin ? AuthController::requireRole('admin') : AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        $rec = $pdfAdmin
+            ? $reclamationController->find((int) ($_GET['id'] ?? 0))
+            : $reclamationController->findForUser((int) ($_GET['id'] ?? 0), AuthController::currentUserId());
+        if ($rec === null) {
+            AuthController::flash('error', 'Réclamation introuvable.');
+            header('Location: index.php?action=' . ($pdfAdmin ? 'admin_reclamations' : 'mes_reclamations'));
+            exit;
+        }
+        $pdf = $reclamationController->buildPdf($rec, $reponseController->listByReclamation($rec->getId()),
+            $evaluationController->findByReclamation($rec->getId()), $pdfAdmin);
+        header_remove('Content-Security-Policy');
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="reclamation-' . $rec->getId() . '.pdf"');
+        header('Content-Length: ' . strlen($pdf));
+        echo $pdf;
+        exit;
+
+    case 'evaluation_save':
+    case 'evaluation_delete':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idRec = (int) ($_POST['id_reclamation'] ?? 0);
+        if ($action === 'evaluation_delete') {
+            $error = $evaluationController->delete($idRec, AuthController::currentUserId(), $_POST);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Évaluation supprimée.');
+        } else {
+            $evalErrors = $evaluationController->save($idRec, AuthController::currentUserId(), $_POST);
+            if (isset($evalErrors['global'])) {
+                AuthController::flash('error', $evalErrors['global']);
+            } elseif ($evalErrors) {
+                $_SESSION['eval_errors'] = $evalErrors;
+                $_SESSION['eval_old'] = ['note' => (string) ($_POST['note'] ?? ''), 'commentaire' => (string) ($_POST['commentaire'] ?? '')];
+            } else {
+                AuthController::flash('success', 'Merci pour votre évaluation !');
+            }
+        }
+        header('Location: index.php?action=reclamation_detail&id=' . $idRec . '#evaluation');
+        exit;
+
+    case 'classement':
+        AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
+        $ranking = $reclamationStatsController->ranking(10);
+        $myPoints = $reclamationStatsController->pointsOf(AuthController::currentUserId());
+        $myRank = $reclamationStatsController->rankOf(AuthController::currentUserId());
+        require __DIR__ . '/views/classement.php';
+        break;
+
+    case 'notifications':
+        AuthController::requireAuth();
+        if ($isPost) {
+            $error = $notificationController->markAllRead(AuthController::currentUserId(), $_POST);
+            AuthController::flash($error ? 'error' : 'success', $error ?? 'Toutes les notifications sont marquées comme lues.');
+            header('Location: index.php?action=notifications');
+            exit;
+        }
+        if (isset($_GET['id'])) {
+            // Ouvrir une notification : elle devient lue, puis on suit son lien (interne uniquement)
+            $notif = $notificationController->find((int) $_GET['id'], AuthController::currentUserId());
+            if ($notif !== null) {
+                $notificationController->markRead($notif->getId(), AuthController::currentUserId());
+                header('Location: ' . NotificationController::safeLink($notif->getLien()));
+                exit;
+            }
+        }
+        $notifications = $notificationController->listFor(AuthController::currentUserId());
+        require __DIR__ . '/views/notifications.php';
+        break;
+
+    case 'notifications_poll':
+        AuthController::requireAuth();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        $uid = AuthController::currentUserId();
+        echo json_encode([
+            'count' => NotificationController::unreadCount($uid),
+            'items' => array_map(fn(NotificationModel $n) => [
+                'message' => $n->getMessage(),
+                'lien'    => 'index.php?action=notifications&id=' . $n->getId(),
+            ], $notificationController->latestUnread($uid)),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
 
     case 'reclamation_new':
     case 'reclamation_edit':
@@ -1595,8 +2272,45 @@ switch ($action) {
         AuthController::requireRole('admin');
         $result = $reclamationController->search($_GET);
         $stats = $reclamationController->stats();
+        $unreadIds = $notificationController->unreadReclamationIds(AuthController::currentUserId());
         require __DIR__ . '/views/admin_reclamations.php';
         break;
+
+    case 'admin_reclamations_stats':
+        AuthController::requireRole('admin');
+        $ageStats = $reclamationStatsController->byAge();
+        $slaStats = $reclamationStatsController->sla();
+        $ranking = $reclamationStatsController->ranking(10);
+        require __DIR__ . '/views/admin_reclamations_stats.php';
+        break;
+
+    case 'admin_evaluations':
+        AuthController::requireRole('admin');
+        $evalList = $evaluationController->listAll((int) ($_GET['page'] ?? 1));
+        $evalSummary = $evaluationController->summary();
+        require __DIR__ . '/views/admin_evaluations.php';
+        break;
+
+    case 'admin_reclamation_priority':
+    case 'admin_reclamation_points':
+    case 'admin_reclamation_analyse':
+    case 'admin_reclamation_translate':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idRec = (int) ($_POST['id'] ?? 0);
+        [$error, $okMsg] = match ($action) {
+            'admin_reclamation_priority'  => [$reclamationController->changePriority($idRec, $_POST), 'Priorité mise à jour : le délai (SLA) est recalculé.'],
+            'admin_reclamation_points'    => [$reclamationController->validatePoints($idRec, (string) ($_POST['op'] ?? ''), $_POST),
+                                              ($_POST['op'] ?? '') === 'retirer' ? 'Points retirés.' : 'Réclamation validée : points attribués.'],
+            'admin_reclamation_analyse'   => [$reclamationController->analyse($idRec, $_POST), 'Analyse IA terminée.'],
+            default                       => [$reclamationController->translate($idRec, (string) ($_POST['langue'] ?? ''), $_POST), 'Traduction ajoutée.'],
+        };
+        AuthController::flash($error ? 'error' : 'success', $error ?? $okMsg);
+        header('Location: index.php?action=admin_reclamation_detail&id=' . $idRec);
+        exit;
 
     case 'admin_reclamation_detail':
     case 'admin_reclamation_reply':
@@ -1625,8 +2339,12 @@ switch ($action) {
             header('Location: index.php?action=admin_reclamations');
             exit;
         }
+        $notificationController->markReadForReclamation(AuthController::currentUserId(), $rec->getId());
         $reponses = $reponseController->listByReclamation($rec->getId());
         $tickets = $reclamationController->search(['sort' => 'statut'])['items'];
+        $evaluation = $evaluationController->findByReclamation($rec->getId());
+        $translations = $reclamationController->translations($rec->getId());
+        $aiConfigured = AiService::isConfigured();
         require __DIR__ . '/views/admin_reclamation_detail.php';
         break;
 

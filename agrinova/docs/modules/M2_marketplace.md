@@ -35,6 +35,18 @@ FROM categorie c LEFT JOIN produit p ON p.id_categorie = c.id_categorie GROUP BY
 | Image | `image` | JPG ou PNG réel (finfo + getimagesize), 2 Mo |
 | Nom de catégorie | `required\|minlen:2\|maxlen:80` | 2 à 80 caractères, unique |
 
+## Commande : livraison, paiement et CRUD (interface « Mes commandes »)
+| Opération | Où | Règle |
+|---|---|---|
+| **Create** | Panier → « Passer la commande » → `commande_formulaire` | Adresse exacte, ville, code postal (4 chiffres), téléphone tunisien, paiement carte ou espèces |
+| **Read** | `mes_commandes` (agriculteur), `admin_commandes` (admin) | Livraison, paiement et lignes affichés |
+| **Update** | `commande_edit&id=` / `admin_commande_edit&id=` | Adresse, téléphone, paiement et quantités ; seulement si la commande est « en attente » ; le stock est recalculé |
+| **Delete** | `commande_supprimer` / `admin_commande_supprimer` | L'agriculteur ne peut pas supprimer une commande confirmée ; le stock d'une commande « en attente » est remis |
+
+Paiement par carte (simulé) : numéro contrôlé par l'algorithme de Luhn, expiration MM/AA non dépassée, CVV 3 ou 4 chiffres. Seuls le titulaire et les 4 derniers chiffres sont enregistrés ; le numéro complet et le CVV ne sont jamais stockés. Annuler une commande payée par carte la passe en « Remboursé ».
+
+Base de données : `m2_marketplace.sql` (installation neuve) ou `m2_commande_livraison.sql` (migration si la table `commande` existe déjà).
+
 ## Scénarios de test
 | # | Scénario | Résultat attendu |
 |---|---|---|
@@ -48,3 +60,7 @@ FROM categorie c LEFT JOIN produit p ON p.id_categorie = c.id_categorie GROUP BY
 | 8 | Agriculteur : `index.php?action=admin_produits` | 403 |
 | 9 | Nom de produit `<script>alert(1)</script>` | Affiché en texte brut (XSS bloqué) |
 | 10 | Formulaire sans `csrf_token` | « Jeton de sécurité invalide » |
+| 11 | Commande avec adresse vide, téléphone `123`, code postal `12A` | Erreurs affichées (JS puis PHP), rien enregistré |
+| 12 | Paiement par carte avec numéro invalide (Luhn) ou carte expirée | Refusé ; le numéro n'est jamais réaffiché |
+| 13 | Modifier une commande en attente : quantité 3 → 5 | Stock diminué de 2, total recalculé |
+| 14 | Agriculteur : supprimer une commande confirmée | Refusé |

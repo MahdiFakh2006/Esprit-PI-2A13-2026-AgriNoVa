@@ -1,0 +1,64 @@
+/* =====================================================================
+   Module 2 — Marketplace : favoris, promotions, notes et avis, langues du catalogue
+   ===================================================================== */
+.product-card { position: relative; }
+.product-img { position: relative; }
+.promo-ruban { position: absolute; top: 10px; left: 10px; padding: .2em .6em; border-radius: 999px; background: var(--red, #B42318);
+    color: #fff; font-size: .78rem; font-weight: 800; }
+.fav-form { position: absolute; top: 10px; right: 10px; margin: 0; z-index: 2; }
+.fav-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line, #E1E6E2); background: rgba(255, 255, 255, .92);
+    color: var(--red, #B42318); font-size: 1.15rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .35); }
+.fav-btn:hover, .fav-btn.actif { background: #fff; transform: scale(1.06); }
+.fav-count { font-weight: 600; }
+.fav-empty { text-align: center; padding: 2.5em 1em; }
+.fav-empty-icon { font-size: 3rem; margin: 0; color: var(--red, #B42318); }
+
+.product-note { margin: .2em 0; min-height: 1.3em; font-size: .85rem; }
+.stars { color: #E6A700; letter-spacing: 1px; }
+.stars-off { color: #D5D9D6; }
+.price-old { color: var(--muted, #5D6A63); text-decoration: line-through; font-weight: 500; font-size: .9em; }
+.price-now { font-weight: 800; }
+.price-promo { color: var(--red, #B42318); }
+.promo-badge { display: inline-block; padding: .1em .5em; border-radius: 999px; background: var(--red-soft, #FDECEA); color: var(--red, #B42318);
+    font-size: .75rem; font-weight: 800; vertical-align: middle; }
+.promo-fin { color: var(--red, #B42318); font-size: .88rem; font-weight: 600; }
+
+.lang-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--line, #E1E6E2); background: var(--paper, #fff); }
+.lang-switch a { padding: .3em .8em; border-radius: 999px; font-size: .82rem; font-weight: 600; color: var(--text-2, #4A5650); text-decoration: none; }
+.lang-switch a.actif { background: var(--night, #06120D); color: #fff; }
+.detail-nav { display: flex; justify-content: space-between; align-items: center; gap: 1em; flex-wrap: wrap; }
+.detail-actions { display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
+.detail-actions form { margin: 0; }
+
+.avis-resume { display: grid; grid-template-columns: 180px 1fr; gap: 1.5em; align-items: center; margin-bottom: 1.2em; }
+.avis-moyenne { text-align: center; }
+.avis-moyenne strong { display: block; font-family: var(--font-title); font-size: 2.6rem; line-height: 1; }
+.avis-barres .bar-fill { background: #E6A700; }
+.avis-form { margin: 1em 0 1.5em; padding: 1.1em 1.2em; border-radius: var(--radius, 16px); background: var(--cream, #F4F1EA); }
+.avis-form h3 { margin: 0 0 .5em; }
+.avis-etoiles { display: inline-flex; flex-direction: row-reverse; gap: 2px; border: 0; padding: 0; margin: 0 0 .4em; }
+.avis-etoiles legend { display: block; width: 100%; margin-bottom: .2em; font-weight: 600; }
+.avis-etoiles input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.avis-etoiles label { font-size: 1.8rem; color: #D5D9D6; cursor: pointer; }
+.avis-etoiles input:checked ~ label, .avis-etoiles label:hover, .avis-etoiles label:hover ~ label { color: #E6A700; }
+.avis-etoiles input:focus-visible + label { outline: 2px solid var(--deep, #0F5132); border-radius: 4px; }
+.avis-item { padding: .8em 0; border-top: 1px solid var(--line, #E1E6E2); }
+.avis-item p { margin: .2em 0; }
+.facture-lien { margin: .8em 0 0; display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .avis-resume { grid-template-columns: 1fr; } }
+
+/* M2 : choix du mode de paiement, page de paiement en ligne, journal des SMS */
+.pay-choice { border: 0; padding: 0; margin: 0 0 1em; }
+.pay-option { display: flex; gap: .7em; align-items: flex-start; padding: .8em 1em; border: 1px solid var(--line, #DDE3DE); border-radius: 12px; margin-bottom: .5em; cursor: pointer; background: #fff; }
+.pay-option span { display: grid; gap: .15em; }
+.pay-option input { margin-top: .3em; }
+.pay-option:has(input:checked) { border-color: var(--deep, #0F5132); box-shadow: 0 0 0 2px var(--mint-soft, #E3F7EC); }
+.pay-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 900px) { .pay-grid { grid-template-columns: 1fr; } }
+.otp-input { font-size: 1.6rem; letter-spacing: .5rem; text-align: center; }
+.pay-badge { display: inline-block; padding: .15em .65em; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.pay-paye { background: #E3F4EA; color: #1E6B45; }
+.pay-a_payer { background: #FFF1D6; color: #8A5A00; }
+.pay-rembourse { background: #E7ECF5; color: #2B4C7E; }
+.sms-statut { font-size: .78rem; font-weight: 700; }
+.sms-envoye { color: #1E6B45; } .sms-demo { color: #8A5A00; } .sms-echec { color: #A61B1B; }

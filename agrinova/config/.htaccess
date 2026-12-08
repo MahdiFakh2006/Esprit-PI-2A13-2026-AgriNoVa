@@ -1,0 +1,8 @@
+# Le dossier config/ contient des secrets (BD, SMTP, Twilio, clé IA) : aucun accès direct depuis le navigateur.
+# Les fichiers sont chargés par index.php via require (accès disque), ce qui n'est pas concerné par cette règle.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>

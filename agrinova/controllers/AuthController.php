@@ -295,7 +295,7 @@ class AuthController
      * Génère un nouveau code, l'enregistre HACHÉ en base avec sa date d'expiration,
      * puis l'envoie par e-mail (ou l'affiche en mode démo).
      */
-    private function issueVerificationCode(UserModel $user): void
+    private function issueVerificationCode(UserModel $user, string $but = 'verification'): void
     {
         $code = (string) random_int(100000, 999999);   // générateur aléatoire sûr
         $this->db->prepare(
@@ -310,7 +310,9 @@ class AuthController
         $_SESSION['code_sent_at'] = time();
 
         if (Mailer::sendVerificationCode($user->getEmail(), $user->getPrenom(), $code, self::CODE_MINUTES)) {
-            self::flash('success', 'Un code de vérification a été envoyé à ' . $user->getEmail() . '.');
+            self::flash('success', $but === 'reset'
+                ? 'Si cette adresse correspond à un compte, un code vient de lui être envoyé.'
+                : 'Un code de vérification a été envoyé à ' . $user->getEmail() . '.');
         } elseif (!Mailer::isEnabled()) {
             // Mode démo : aucun serveur d'e-mail configuré (config/mail.php absent)
             self::flash('success', "Mode démo (envoi d'e-mails non configuré) : votre code est $code");
@@ -387,6 +389,92 @@ class AuthController
         }
         $this->issueVerificationCode($user);
         return null;
+    }
+
+    // ==============================================================
+    // MOT DE PASSE OUBLIÉ : code à 6 chiffres envoyé par e-mail, puis nouveau mot de passe
+    // ==============================================================
+
+    /** Adresse pour laquelle une réinitialisation est en cours. */
+    public static function pendingResetEmail(): ?string
+    {
+        return $_SESSION['reset_email'] ?? null;
+    }
+
+    /**
+     * Étape 1 : envoie un code si l'adresse correspond à un compte actif.
+     * Le message est le même que le compte existe ou non (on ne révèle pas quelles adresses sont inscrites).
+     * @return array erreurs (vide = étape suivante)
+     */
+    public function requestPasswordReset(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        $email = mb_strtolower(trim((string) ($post['email'] ?? '')));
+        if (($e = Validator::email($email)) !== null) {
+            return ['email' => $e];
+        }
+        $wait = ($_SESSION['code_sent_at'] ?? 0) + self::CODE_RESEND_SECONDS - time();
+        if ($wait > 0 && self::pendingResetEmail() === $email) {
+            return ['global' => "Patientez $wait seconde(s) avant de demander un nouveau code."];
+        }
+        $_SESSION['reset_email'] = $email;
+        $user = $this->findByEmail($email);
+        if ($user !== null && $user->getStatut() === 'actif') {
+            $this->issueVerificationCode($user, 'reset');
+        } else {
+            $_SESSION['code_sent_at'] = time();
+            self::flash('success', 'Si cette adresse correspond à un compte, un code vient de lui être envoyé.');
+        }
+        return [];
+    }
+
+    /** Étape 2 : vérifie le code puis enregistre le nouveau mot de passe. @return array erreurs (vide = mot de passe changé) */
+    public function resetPassword(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        $email = self::pendingResetEmail();
+        $user = $email ? $this->findByEmail($email) : null;
+        $errors = [];
+        $code = preg_replace('/\s+/', '', (string) ($post['code'] ?? ''));
+        if (!preg_match('/^\d{6}$/', $code)) {
+            $errors['code'] = 'Le code contient exactement 6 chiffres.';
+        }
+        $password = (string) ($post['mot_de_passe'] ?? '');
+        if (($e = Validator::password($password)) !== null) {
+            $errors['mot_de_passe'] = $e;
+        } elseif (($e = Validator::matches($password, (string) ($post['confirmation'] ?? ''))) !== null) {
+            $errors['confirmation'] = $e;
+        }
+        if ($errors) {
+            return $errors;
+        }
+        if ($user === null || $user->getStatut() !== 'actif' || $user->getCodeVerification() === null) {
+            return ['code' => 'Code incorrect ou expiré. Demandez un nouveau code.'];
+        }
+        if ($user->getCodeTentatives() >= self::CODE_MAX_ATTEMPTS) {
+            return ['code' => 'Trop de codes incorrects. Demandez un nouveau code.'];
+        }
+        if ($user->getCodeExpiration() === null || strtotime($user->getCodeExpiration()) < time()) {
+            return ['code' => 'Ce code a expiré. Demandez un nouveau code.'];
+        }
+        if (!password_verify($code, (string) $user->getCodeVerification())) {
+            $this->db->prepare('UPDATE utilisateur SET code_tentatives = code_tentatives + 1 WHERE id_utilisateur = :id')
+                ->execute(['id' => $user->getId()]);
+            $left = self::CODE_MAX_ATTEMPTS - $user->getCodeTentatives() - 1;
+            return ['code' => $left > 0 ? "Code incorrect. Il vous reste $left essai(s)." : 'Code incorrect. Demandez un nouveau code.'];
+        }
+        // Code correct : nouveau mot de passe haché, code effacé, adresse prouvée donc vérifiée
+        $this->db->prepare(
+            'UPDATE utilisateur
+             SET mot_de_passe = :mdp, email_verifie = 1, code_verification = NULL, code_expiration = NULL, code_tentatives = 0
+             WHERE id_utilisateur = :id'
+        )->execute(['mdp' => password_hash($password, PASSWORD_DEFAULT), 'id' => $user->getId()]);
+        unset($_SESSION['reset_email'], $_SESSION['code_sent_at']);
+        return [];
     }
 
     // ==============================================================

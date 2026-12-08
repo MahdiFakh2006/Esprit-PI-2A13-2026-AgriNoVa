@@ -30,6 +30,7 @@ ob_start();
             <input type="password" id="mot_de_passe" name="mot_de_passe"
                    data-rules="required" autocomplete="current-password">
             <?= fieldError([], 'mot_de_passe') ?>
+            <a class="small-link" href="index.php?action=mot_de_passe_oublie">Mot de passe oublié ?</a>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block">Se connecter</button>

@@ -159,3 +159,41 @@ function asset(string $chemin): string
     $fichier = __DIR__ . '/../' . $chemin;
     return $chemin . (is_file($fichier) ? '?v=' . filemtime($fichier) : '');
 }
+
+// ---------- Module 5 : réclamations ----------
+if (!function_exists('dateHeureFr')) {
+    /** Date française « 05/12/2026 à 14:30 » (ou sans l'heure) ; « — » si la date est vide. */
+    function dateHeureFr(?string $date, bool $withTime = true): string
+    {
+        $t = $date !== null && $date !== '' ? strtotime($date) : false;
+        return $t === false ? '—' : date($withTime ? 'd/m/Y à H:i' : 'd/m/Y', $t);
+    }
+}
+if (!function_exists('stars')) {
+    /** Note en étoiles : 4 → « ★★★★☆ ». */
+    function stars(int $note, int $max = 5): string
+    {
+        $note = max(0, min($max, $note));
+        return str_repeat('★', $note) . str_repeat('☆', $max - $note);
+    }
+}
+
+// ---------- Module 2 : paiement (Eya) ----------
+/** Libellé du mode de paiement d'une commande (ex : « Carte bancaire •••• 4242 »). */
+function paiementLabel(string $mode, ?string $derniers4 = null): string
+{
+    if ($mode === 'carte') {
+        return 'Carte bancaire' . ($derniers4 ? ' •••• ' . $derniers4 : '');
+    }
+    return 'Espèces à la livraison';
+}
+
+/** Libellé de l'état du paiement. */
+function statutPaiementLabel(string $statut): string
+{
+    return [
+        'a_payer'   => 'À payer',
+        'paye'      => 'Payé',
+        'rembourse' => 'Remboursé',
+    ][$statut] ?? ucfirst($statut);
+}

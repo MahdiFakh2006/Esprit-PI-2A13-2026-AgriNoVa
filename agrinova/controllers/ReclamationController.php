@@ -3,10 +3,15 @@
  * controllers/ReclamationController.php
  * MODULE 5 — Réclamations et support.
  * Toute la logique de l'entité Reclamation : requêtes SQL préparées, validation,
- * règles métier (statuts, propriété des réclamations), statistiques du Back Office.
+ * règles métier (états, priorités, SLA, points, propriété des réclamations), IA, PDF, statistiques du Back Office.
  */
 require_once __DIR__ . '/AuthController.php';
+require_once __DIR__ . '/NotificationController.php';
+require_once __DIR__ . '/AiService.php';
+require_once __DIR__ . '/../lib/SimplePdf.php';
 require_once __DIR__ . '/../models/ReclamationModel.php';
+require_once __DIR__ . '/../models/ReponseModel.php';
+require_once __DIR__ . '/../models/EvaluationModel.php';
 
 class ReclamationController
 {
@@ -21,12 +26,34 @@ class ReclamationController
         'parrainage' => 'Parrainage',
     ];
 
-    /** Statuts dans l'ordre du cycle de vie : ouverte → en cours → résolue → clôturée. */
+    /**
+     * Deux états seulement : en cours → résolue.
+     * (« ouverte » et « clôturée » ont été supprimées : elles faisaient doublon avec « en cours » et « résolue ».)
+     */
     public const STATUTS = [
-        'ouverte'  => 'Ouverte',
         'en_cours' => 'En cours',
         'resolue'  => 'Résolue',
-        'cloturee' => 'Clôturée',
+    ];
+
+    /** Gestion des urgences : niveaux de priorité (du plus important au moins important). */
+    public const PRIORITES = [
+        'urgente' => 'Urgente',
+        'moyenne' => 'Moyenne',
+        'faible'  => 'Faible',
+    ];
+
+    /** SLA : délai maximum de traitement (en heures) selon la priorité. */
+    public const SLA_HEURES = [
+        'urgente' => 24,
+        'moyenne' => 72,
+        'faible'  => 168,
+    ];
+
+    /** Récompenses : points gagnés par une réclamation pertinente et validée, selon sa priorité. */
+    public const POINTS = [
+        'urgente' => 20,
+        'moyenne' => 10,
+        'faible'  => 5,
     ];
 
     public const SUJET_MIN = 5;
@@ -36,28 +63,39 @@ class ReclamationController
 
     /** Tris autorisés pour la liste du Back Office (liste blanche : jamais de colonne venant de l'URL). */
     private const SORTS = [
-        'recent' => 'r.date_creation DESC, r.id_reclamation DESC',
-        'ancien' => 'r.date_creation ASC, r.id_reclamation ASC',
-        'statut' => "FIELD(r.statut, 'ouverte', 'en_cours', 'resolue', 'cloturee'), r.date_creation ASC",
+        'recent'   => 'r.date_creation DESC, r.id_reclamation DESC',
+        'ancien'   => 'r.date_creation ASC, r.id_reclamation ASC',
+        'priorite' => "FIELD(r.priorite, 'urgente', 'moyenne', 'faible'), r.date_creation ASC",
+        'delai'    => 'r.date_limite ASC, r.id_reclamation ASC',
+        'statut'   => "FIELD(r.statut, 'en_cours', 'resolue'), r.date_creation ASC",
     ];
 
-    /** Jointure Reclamation 1 — N Reponse (+ auteur) : nombre de réponses par réclamation. */
+    /**
+     * Jointure Reclamation 1 — N Reponse (+ auteur) :
+     *  - nb_rep       = tous les messages du fil ;
+     *  - nb_rep_admin = les réponses de quelqu'un d'autre que l'auteur de la réclamation (donc l'administrateur) ;
+     *  - note_eval    = la note de satisfaction (si l'utilisateur a évalué).
+     */
     private const SELECT = "SELECT r.*, CONCAT(u.prenom, ' ', u.nom) AS auteur_nom, u.email AS auteur_email,
-                                   COUNT(p.id_reponse) AS nb_rep
+                                   COUNT(p.id_reponse) AS nb_rep,
+                                   COALESCE(SUM(p.id_auteur <> r.id_utilisateur), 0) AS nb_rep_admin,
+                                   (SELECT ev.note FROM evaluation ev WHERE ev.id_reclamation = r.id_reclamation) AS note_eval
                             FROM reclamation r
                             JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
                             LEFT JOIN reponse p ON p.id_reclamation = r.id_reclamation";
     private const GROUP = ' GROUP BY r.id_reclamation, u.id_utilisateur';
 
     private PDO $db;
+    private NotificationController $notifications;
 
     public function __construct()
     {
         $this->db = Database::getConnexion();
+        $this->notifications = new NotificationController();
     }
 
     // ==============================================================
-    // OUTILS (libellés, droits de modification, formatage)
+    // OUTILS (libellés, droits de modification, SLA, formatage)
     // ==============================================================
 
     public static function categorieLabel(string $cle): string
@@ -70,13 +108,23 @@ class ReclamationController
         return self::STATUTS[$cle] ?? ucfirst($cle);
     }
 
-    /** Un client ne peut modifier / supprimer sa réclamation que tant que personne n'y a répondu. */
-    public static function isEditable(ReclamationModel $rec): bool
+    public static function prioriteLabel(string $cle): string
     {
-        return $rec->getStatut() === 'ouverte' && $rec->getNbReponses() === 0;
+        return self::PRIORITES[$cle] ?? ucfirst($cle);
     }
 
-    /** Statuts vers lesquels l'admin peut faire avancer la réclamation (jamais en arrière). */
+    public static function sentimentLabel(?string $cle): string
+    {
+        return ['positif' => 'Positif', 'neutre' => 'Neutre', 'negatif' => 'Négatif'][(string) $cle] ?? '—';
+    }
+
+    /** Un client ne peut modifier / supprimer sa réclamation que tant qu'elle est en cours et que l'admin n'a pas répondu. */
+    public static function isEditable(ReclamationModel $rec): bool
+    {
+        return $rec->getStatut() === 'en_cours' && $rec->getNbReponsesAdmin() === 0;
+    }
+
+    /** États vers lesquels l'admin peut faire avancer la réclamation (jamais en arrière). */
     public static function nextStatuts(string $current): array
     {
         $order = array_keys(self::STATUTS);
@@ -102,6 +150,30 @@ class ReclamationController
         return number_format($minutes / 1440, 1, ',', '') . ' j';
     }
 
+    /** SLA : état lisible d'une réclamation => ['class' => classe CSS, 'label' => texte]. */
+    public static function slaInfo(ReclamationModel $r): array
+    {
+        $limite = $r->getDateLimite() !== null ? strtotime($r->getDateLimite()) : false;
+        if ($limite === false) {
+            return ['class' => 'sla-none', 'label' => '—'];
+        }
+        if ($r->isResolue()) {
+            return $r->isResolueEnRetard()
+                ? ['class' => 'sla-late', 'label' => 'Résolue en retard']
+                : ['class' => 'sla-ok', 'label' => 'Résolue dans les délais'];
+        }
+        $diff = ($limite - time()) / 60; // minutes restantes (négatif = dépassé)
+        return $diff >= 0
+            ? ['class' => 'sla-ok', 'label' => 'Reste ' . self::formatDelay($diff)]
+            : ['class' => 'sla-late', 'label' => 'Dépassé de ' . self::formatDelay(-$diff)];
+    }
+
+    public static function formatDate(?string $date, bool $withTime = true): string
+    {
+        $t = $date !== null && $date !== '' ? strtotime($date) : false;
+        return $t === false ? '—' : date($withTime ? 'd/m/Y à H:i' : 'd/m/Y', $t);
+    }
+
     private static function csrfMessage(array $post): ?string
     {
         return AuthController::verifyCsrfToken($post['csrf_token'] ?? null)
@@ -119,6 +191,7 @@ class ReclamationController
         $sujet       = trim((string) ($post['sujet'] ?? ''));
         $categorie   = (string) ($post['categorie'] ?? '');
         $description = trim((string) ($post['description'] ?? ''));
+        $naissance   = trim((string) ($post['date_naissance'] ?? ''));
 
         if ($e = Validator::required($sujet, 'Sujet')) {
             $errors['sujet'] = $e;
@@ -138,6 +211,19 @@ class ReclamationController
             $errors['description'] = 'La description doit contenir au moins ' . self::DESC_MIN . ' caractères.';
         } elseif (mb_strlen($description) > self::DESC_MAX) {
             $errors['description'] = 'La description ne doit pas dépasser ' . self::DESC_MAX . ' caractères.';
+        }
+
+        // Date de naissance : facultative (sert uniquement à la statistique par tranche d'âge)
+        if ($naissance !== '') {
+            $d = DateTime::createFromFormat('!Y-m-d', $naissance);
+            if ($d === false || $d->format('Y-m-d') !== $naissance) {
+                $errors['date_naissance'] = 'Date de naissance invalide.';
+            } else {
+                $age = (int) $d->diff(new DateTime('today'))->format('%r%y');
+                if ($d > new DateTime('today') || $age < 10 || $age > 110) {
+                    $errors['date_naissance'] = 'La date de naissance doit correspondre à un âge compris entre 10 et 110 ans.';
+                }
+            }
         }
 
         return $errors;
@@ -167,7 +253,15 @@ class ReclamationController
         return $row ? ReclamationModel::fromArray($row) : null;
     }
 
-    /** « Mes réclamations » : uniquement celles de l'utilisateur connecté, filtre par statut + pagination. */
+    /** Date de naissance enregistrée de l'utilisateur (« AAAA-MM-JJ » ou chaîne vide). */
+    public function birthDate(int $userId): string
+    {
+        $stmt = $this->db->prepare('SELECT date_naissance FROM utilisateur WHERE id_utilisateur = :u');
+        $stmt->execute([':u' => $userId]);
+        return (string) ($stmt->fetchColumn() ?: '');
+    }
+
+    /** « Mes réclamations » : uniquement celles de l'utilisateur connecté, filtre par état + pagination. */
     public function listForUser(int $userId, array $query): array
     {
         $statut = (string) ($query['statut'] ?? '');
@@ -207,12 +301,14 @@ class ReclamationController
         ];
     }
 
-    /** Back Office : liste filtrée par statut et par catégorie, avec recherche, tri et pagination. */
+    /** Back Office : liste filtrée par état, priorité, catégorie et SLA, avec recherche, tri et pagination. */
     public function search(array $query): array
     {
         $q         = trim((string) ($query['q'] ?? ''));
         $statut    = (string) ($query['statut'] ?? '');
         $categorie = (string) ($query['categorie'] ?? '');
+        $priorite  = (string) ($query['priorite'] ?? '');
+        $sla       = (string) ($query['sla'] ?? '');
         $sort      = (string) ($query['sort'] ?? 'recent');
         $page      = max(1, (int) ($query['page'] ?? 1));
 
@@ -221,6 +317,12 @@ class ReclamationController
         }
         if (!isset(self::CATEGORIES[$categorie])) {
             $categorie = '';
+        }
+        if (!isset(self::PRIORITES[$priorite])) {
+            $priorite = '';
+        }
+        if ($sla !== 'depasse') {
+            $sla = '';
         }
         if (!isset(self::SORTS[$sort])) {
             $sort = 'recent';
@@ -241,6 +343,13 @@ class ReclamationController
         if ($categorie !== '') {
             $where[] = 'r.categorie = :categorie';
             $params[':categorie'] = $categorie;
+        }
+        if ($priorite !== '') {
+            $where[] = 'r.priorite = :priorite';
+            $params[':priorite'] = $priorite;
+        }
+        if ($sla === 'depasse') {
+            $where[] = "r.statut = 'en_cours' AND r.date_limite < NOW()";
         }
         $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
@@ -269,6 +378,8 @@ class ReclamationController
             'q'         => $q,
             'statut'    => $statut,
             'categorie' => $categorie,
+            'priorite'  => $priorite,
+            'sla'       => $sla,
             'sort'      => $sort,
         ];
     }
@@ -277,7 +388,7 @@ class ReclamationController
     // CRÉATION / MODIFICATION / SUPPRESSION (CREATE, UPDATE, DELETE)
     // ==============================================================
 
-    /** Dépose une réclamation. Renvoie un tableau d'erreurs (vide si tout est bon). */
+    /** Dépose une réclamation. Renvoie un tableau d'erreurs (vide si tout est bon). L'admin reçoit une alerte. */
     public function create(int $userId, array $post): array
     {
         if ($msg = self::csrfMessage($post)) {
@@ -288,20 +399,50 @@ class ReclamationController
             return $errors;
         }
 
-        $stmt = $this->db->prepare(
-            "INSERT INTO reclamation (id_utilisateur, sujet, categorie, description, statut)
-             VALUES (:u, :sujet, :categorie, :description, 'ouverte')"
+        $sujet = trim((string) $post['sujet']);
+        $description = trim((string) $post['description']);
+        $naissance = trim((string) ($post['date_naissance'] ?? ''));
+        $heures = (int) self::SLA_HEURES['moyenne']; // priorité par défaut : l'admin l'ajustera
+
+        try {
+            $this->db->beginTransaction();
+            $stmt = $this->db->prepare(
+                "INSERT INTO reclamation (id_utilisateur, sujet, categorie, description, statut, priorite, date_limite, langue_origine)
+                 VALUES (:u, :sujet, :categorie, :description, 'en_cours', 'moyenne', DATE_ADD(NOW(), INTERVAL $heures HOUR), :langue)"
+            );
+            $stmt->execute([
+                ':u'           => $userId,
+                ':sujet'       => $sujet,
+                ':categorie'   => (string) $post['categorie'],
+                ':description' => $description,
+                ':langue'      => AiService::detectLanguage($sujet . ' ' . $description),
+            ]);
+            $newId = (int) $this->db->lastInsertId();
+            if ($naissance !== '') {
+                $up = $this->db->prepare('UPDATE utilisateur SET date_naissance = :d WHERE id_utilisateur = :u');
+                $up->execute([':d' => $naissance, ':u' => $userId]);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('Erreur dépôt réclamation : ' . $e->getMessage());
+            return ['global' => 'Une erreur technique est survenue. Réessayez.'];
+        }
+
+        // ALERTE pour l'administrateur : nouvelle réclamation reçue
+        $auteur = (string) ($_SESSION['user_name'] ?? 'Un utilisateur');
+        $this->notifications->notifyAdmins(
+            'nouvelle_reclamation',
+            'Nouvelle réclamation de ' . $auteur . ' : « ' . $sujet . ' »',
+            'index.php?action=admin_reclamation_detail&id=' . $newId,
+            $newId
         );
-        $stmt->execute([
-            ':u'           => $userId,
-            ':sujet'       => trim((string) $post['sujet']),
-            ':categorie'   => (string) $post['categorie'],
-            ':description' => trim((string) $post['description']),
-        ]);
         return [];
     }
 
-    /** Modifie SA réclamation (seulement tant qu'elle est « ouverte » et sans réponse). */
+    /** Modifie SA réclamation (seulement tant qu'elle est « en cours » et sans réponse de l'admin). */
     public function update(int $id, int $userId, array $post): array
     {
         if ($msg = self::csrfMessage($post)) {
@@ -316,18 +457,34 @@ class ReclamationController
             return $errors;
         }
 
+        $sujet = trim((string) $post['sujet']);
+        $description = trim((string) $post['description']);
+        $naissance = trim((string) ($post['date_naissance'] ?? ''));
+
         $stmt = $this->db->prepare(
             "UPDATE reclamation
-             SET sujet = :sujet, categorie = :categorie, description = :description
-             WHERE id_reclamation = :id AND id_utilisateur = :u AND statut = 'ouverte'"
+             SET sujet = :sujet, categorie = :categorie, description = :description, langue_origine = :langue
+             WHERE id_reclamation = :id AND id_utilisateur = :u AND statut = 'en_cours'"
         );
         $stmt->execute([
-            ':sujet'       => trim((string) $post['sujet']),
+            ':sujet'       => $sujet,
             ':categorie'   => (string) $post['categorie'],
-            ':description' => trim((string) $post['description']),
+            ':description' => $description,
+            ':langue'      => AiService::detectLanguage($sujet . ' ' . $description),
             ':id'          => $id,
             ':u'           => $userId,
         ]);
+        // Le texte a changé : les anciennes traductions et l'ancienne analyse IA ne sont plus valables
+        $this->db->prepare('DELETE FROM reclamation_traduction WHERE id_reclamation = :id')->execute([':id' => $id]);
+        $this->db->prepare(
+            'UPDATE reclamation SET ia_resume = NULL, ia_sentiment = NULL, ia_priorite = NULL, ia_reponse = NULL, ia_mode = NULL, ia_date = NULL
+             WHERE id_reclamation = :id'
+        )->execute([':id' => $id]);
+
+        if ($naissance !== '') {
+            $up = $this->db->prepare('UPDATE utilisateur SET date_naissance = :d WHERE id_utilisateur = :u');
+            $up->execute([':d' => $naissance, ':u' => $userId]);
+        }
         return [];
     }
 
@@ -341,7 +498,7 @@ class ReclamationController
             if (!AuthController::hasRole('admin')) {
                 return 'Action réservée à l’administrateur.';
             }
-            $stmt = $this->db->prepare('DELETE FROM reclamation WHERE id_reclamation = :id'); // réponses supprimées en cascade
+            $stmt = $this->db->prepare('DELETE FROM reclamation WHERE id_reclamation = :id'); // réponses, évaluation, traductions : cascade
             $stmt->execute([':id' => $id]);
             return $stmt->rowCount() === 0 ? 'Réclamation introuvable.' : null;
         }
@@ -359,9 +516,10 @@ class ReclamationController
     }
 
     // ==============================================================
-    // RÈGLE MÉTIER : changement de statut (Back Office)
+    // RÈGLES MÉTIER (Back Office) : état, priorité, points
     // ==============================================================
 
+    /** Passe la réclamation de « en cours » à « résolue » (jamais en arrière) et prévient l'utilisateur. */
     public function changeStatus(int $id, array $post): ?string
     {
         if ($msg = self::csrfMessage($post)) {
@@ -379,11 +537,247 @@ class ReclamationController
             return 'Réclamation introuvable.';
         }
         if (!in_array($new, self::nextStatuts($rec->getStatut()), true)) {
-            return 'Le statut ne peut avancer que dans l’ordre : ouverte → en cours → résolue → clôturée.';
+            return 'Le statut ne peut avancer que dans l’ordre : en cours → résolue.';
         }
-        $stmt = $this->db->prepare('UPDATE reclamation SET statut = :statut WHERE id_reclamation = :id');
+        // date_resolution alimente le calcul du taux de respect des délais (SLA)
+        $stmt = $this->db->prepare(
+            "UPDATE reclamation SET statut = :statut, date_resolution = NOW() WHERE id_reclamation = :id AND statut = 'en_cours'"
+        );
         $stmt->execute([':statut' => $new, ':id' => $id]);
+
+        $this->notifications->notify(
+            $rec->getIdUtilisateur(),
+            'resolue',
+            'Votre réclamation « ' . $rec->getSujet() . ' » est résolue. Donnez votre avis !',
+            'index.php?action=reclamation_detail&id=' . $id,
+            $id
+        );
         return null;
+    }
+
+    /** Gestion des urgences : l'admin attribue une priorité, la date limite (SLA) est recalculée depuis la création. */
+    public function changePriority(int $id, array $post): ?string
+    {
+        if ($msg = self::csrfMessage($post)) {
+            return $msg;
+        }
+        if (!AuthController::hasRole('admin')) {
+            return 'Action réservée à l’administrateur.';
+        }
+        $priorite = (string) ($post['priorite'] ?? '');
+        if (!isset(self::PRIORITES[$priorite])) {
+            return 'Priorité non autorisée.';
+        }
+        $rec = $this->find($id);
+        if ($rec === null) {
+            return 'Réclamation introuvable.';
+        }
+        if ($rec->isResolue()) {
+            return 'La priorité d’une réclamation résolue ne peut plus être modifiée.';
+        }
+        $heures = (int) self::SLA_HEURES[$priorite];
+        $stmt = $this->db->prepare(
+            "UPDATE reclamation SET priorite = :p, date_limite = DATE_ADD(date_creation, INTERVAL $heures HOUR)
+             WHERE id_reclamation = :id AND statut = 'en_cours'"
+        );
+        $stmt->execute([':p' => $priorite, ':id' => $id]);
+        return null;
+    }
+
+    /**
+     * Récompenses : l'admin valide une réclamation comme « pertinente » (points selon la priorité) ou retire la validation.
+     * $action : 'valider' | 'retirer'.
+     */
+    public function validatePoints(int $id, string $action, array $post): ?string
+    {
+        if ($msg = self::csrfMessage($post)) {
+            return $msg;
+        }
+        if (!AuthController::hasRole('admin')) {
+            return 'Action réservée à l’administrateur.';
+        }
+        $rec = $this->find($id);
+        if ($rec === null) {
+            return 'Réclamation introuvable.';
+        }
+
+        if ($action === 'retirer') {
+            $stmt = $this->db->prepare('UPDATE reclamation SET points_attribues = 0 WHERE id_reclamation = :id');
+            $stmt->execute([':id' => $id]);
+            return null;
+        }
+        if ($action !== 'valider') {
+            return 'Action non autorisée.';
+        }
+        if ($rec->getPointsAttribues() > 0) {
+            return 'Cette réclamation a déjà été validée.';
+        }
+        $points = (int) (self::POINTS[$rec->getPriorite()] ?? self::POINTS['moyenne']);
+        $stmt = $this->db->prepare('UPDATE reclamation SET points_attribues = :p WHERE id_reclamation = :id AND points_attribues = 0');
+        $stmt->execute([':p' => $points, ':id' => $id]);
+
+        $this->notifications->notify(
+            $rec->getIdUtilisateur(),
+            'points',
+            'Votre réclamation « ' . $rec->getSujet() . ' » a été validée comme pertinente : +' . $points . ' points',
+            'index.php?action=classement',
+            $id
+        );
+        return null;
+    }
+
+    // ==============================================================
+    // INTELLIGENCE ARTIFICIELLE (Back Office)
+    // ==============================================================
+
+    /** Bouton « Analyser avec l'IA » : résumé, sentiment, priorité suggérée, brouillon de réponse. */
+    public function analyse(int $id, array $post): ?string
+    {
+        if ($msg = self::csrfMessage($post)) {
+            return $msg;
+        }
+        if (!AuthController::hasRole('admin')) {
+            return 'Action réservée à l’administrateur.';
+        }
+        $rec = $this->find($id);
+        if ($rec === null) {
+            return 'Réclamation introuvable.';
+        }
+        $result = AiService::analyse($rec->getSujet(), $rec->getDescription(), $rec->getAuteurNom(), $rec->getLangueOrigine());
+
+        $stmt = $this->db->prepare(
+            'UPDATE reclamation
+             SET ia_resume = :resume, ia_sentiment = :sentiment, ia_priorite = :priorite, ia_reponse = :reponse,
+                 ia_mode = :mode, ia_date = NOW()
+             WHERE id_reclamation = :id'
+        );
+        $stmt->execute([
+            ':resume'    => $result['resume'],
+            ':sentiment' => $result['sentiment'],
+            ':priorite'  => $result['priorite'],
+            ':reponse'   => $result['reponse'],
+            ':mode'      => $result['mode'],
+            ':id'        => $id,
+        ]);
+        return null;
+    }
+
+    /** Traductions déjà faites d'une réclamation : ['fr' => ['sujet', 'description', 'mode'], 'ar' => …]. */
+    public function translations(int $id): array
+    {
+        $stmt = $this->db->prepare('SELECT langue, sujet, description, mode FROM reclamation_traduction WHERE id_reclamation = :id');
+        $stmt->execute([':id' => $id]);
+        $out = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $out[$row['langue']] = $row;
+        }
+        return $out;
+    }
+
+    /** Traduction automatique de la réclamation en français ou en arabe (résultat mis en cache). */
+    public function translate(int $id, string $langue, array $post): ?string
+    {
+        if ($msg = self::csrfMessage($post)) {
+            return $msg;
+        }
+        if (!AuthController::hasRole('admin')) {
+            return 'Action réservée à l’administrateur.';
+        }
+        if (!isset(AiService::LANGUES[$langue])) {
+            return 'Langue non autorisée.';
+        }
+        $rec = $this->find($id);
+        if ($rec === null) {
+            return 'Réclamation introuvable.';
+        }
+        if ($rec->getLangueOrigine() === $langue) {
+            return 'Cette réclamation est déjà rédigée dans cette langue.';
+        }
+        $tr = AiService::translate($rec->getSujet(), $rec->getDescription(), $rec->getLangueOrigine(), $langue);
+        if ($tr === null) {
+            return 'La traduction a échoué. Vérifiez la connexion Internet ou la clé d’API (config/ai.php), puis réessayez.';
+        }
+        $stmt = $this->db->prepare(
+            'INSERT INTO reclamation_traduction (id_reclamation, langue, sujet, description, mode)
+             VALUES (:id, :langue, :sujet, :description, :mode)
+             ON DUPLICATE KEY UPDATE sujet = VALUES(sujet), description = VALUES(description), mode = VALUES(mode), date_creation = NOW()'
+        );
+        $stmt->execute([
+            ':id'          => $id,
+            ':langue'      => $langue,
+            ':sujet'       => mb_substr($tr['sujet'], 0, 400),
+            ':description' => $tr['description'],
+            ':mode'        => $tr['mode'],
+        ]);
+        return null;
+    }
+
+    // ==============================================================
+    // TÉLÉCHARGEMENT PDF
+    // ==============================================================
+
+    /** Génère le PDF d'une réclamation (fil d'échanges et évaluation inclus). Renvoie le contenu binaire. */
+    public function buildPdf(ReclamationModel $rec, array $reponses, ?EvaluationModel $eval, bool $forAdmin = false): string
+    {
+        $green = [0.24, 0.48, 0.33];
+        $grey = [0.42, 0.42, 0.42];
+        $pdf = new SimplePdf();
+
+        $pdf->text('AgriNoVa · Réclamations et support', 10, true, $green);
+        $pdf->text('Réclamation n° ' . $rec->getId(), 20, true);
+        $pdf->rule();
+
+        $champ = static function (SimplePdf $pdf, string $label, string $valeur) use ($grey): void {
+            $pdf->text(mb_strtoupper($label), 8, true, $grey);
+            $pdf->text($valeur, 11);
+            $pdf->space(3);
+        };
+        $champ($pdf, 'Sujet', $rec->getSujet());
+        $champ($pdf, 'Catégorie', self::categorieLabel($rec->getCategorie()));
+        $champ($pdf, 'Statut', self::statutLabel($rec->getStatut()));
+        $champ($pdf, 'Déposée le', self::formatDate($rec->getDateCreation()));
+        $champ($pdf, 'Auteur', $rec->getAuteurNom() . ($forAdmin ? ' (' . $rec->getAuteurEmail() . ')' : ''));
+        if ($forAdmin) {
+            $champ($pdf, 'Priorité', self::prioriteLabel($rec->getPriorite()));
+            $champ($pdf, 'Date limite (SLA)', self::formatDate($rec->getDateLimite()) . ' — ' . self::slaInfo($rec)['label']);
+        }
+        if ($rec->isResolue()) {
+            $champ($pdf, 'Résolue le', self::formatDate($rec->getDateResolution()));
+        }
+
+        $pdf->rule();
+        $pdf->text('Description', 13, true);
+        $pdf->space(2);
+        $pdf->text($rec->getDescription(), 11);
+
+        $pdf->space(6);
+        $pdf->rule();
+        $pdf->text('Échanges avec le support (' . count($reponses) . ')', 13, true);
+        $pdf->space(2);
+        if (!$reponses) {
+            $pdf->text('Aucun échange pour le moment.', 10, false, $grey);
+        }
+        foreach ($reponses as $p) {
+            /** @var ReponseModel $p */
+            $role = $p->getAuteurRole() === 'admin' ? 'Support' : ($forAdmin ? 'Client' : 'Moi');
+            $pdf->text($p->getAuteurNom() . ' (' . $role . ') — ' . self::formatDate($p->getDateReponse()), 9, true, $green);
+            $pdf->text($p->getMessage(), 10.5, false, [0, 0, 0], 12);
+            $pdf->space(5);
+        }
+
+        if ($eval !== null) {
+            $pdf->rule();
+            $pdf->text('Évaluation de la satisfaction', 13, true);
+            $pdf->space(2);
+            $pdf->text('Note : ' . $eval->getNote() . ' / 5', 11, true);
+            if ($eval->getCommentaire() !== '') {
+                $pdf->text('Commentaire : ' . $eval->getCommentaire(), 10.5);
+            }
+        }
+
+        $pdf->space(10);
+        $pdf->text('Document généré le ' . date('d/m/Y à H:i') . ' depuis la plateforme AgriNoVa.', 8, false, $grey);
+        return $pdf->output();
     }
 
     // ==============================================================
@@ -406,19 +800,32 @@ class ReclamationController
             }
         }
 
-        // Délai moyen de réponse = temps entre la création et la PREMIÈRE réponse
+        $byPriorite = array_fill_keys(array_keys(self::PRIORITES), 0);
+        foreach ($this->db->query("SELECT priorite, COUNT(*) AS nb FROM reclamation WHERE statut = 'en_cours' GROUP BY priorite")->fetchAll() as $row) {
+            if (isset($byPriorite[$row['priorite']])) {
+                $byPriorite[$row['priorite']] = (int) $row['nb'];
+            }
+        }
+
+        // Délai moyen de réponse = temps entre la création et la PREMIÈRE réponse de l'administrateur
+        // (un message de l'utilisateur lui-même ne compte pas)
         $avg = $this->db->query(
             'SELECT AVG(TIMESTAMPDIFF(MINUTE, r.date_creation, f.premiere))
              FROM reclamation r
-             JOIN (SELECT id_reclamation, MIN(date_reponse) AS premiere FROM reponse GROUP BY id_reclamation) f
+             JOIN (SELECT p.id_reclamation, MIN(p.date_reponse) AS premiere
+                   FROM reponse p JOIN reclamation r2 ON r2.id_reclamation = p.id_reclamation
+                   WHERE p.id_auteur <> r2.id_utilisateur
+                   GROUP BY p.id_reclamation) f
                   ON f.id_reclamation = r.id_reclamation'
         )->fetchColumn();
+
+        $horsDelai = (int) $this->db->query("SELECT COUNT(*) FROM reclamation WHERE statut = 'en_cours' AND date_limite < NOW()")->fetchColumn();
 
         $pending = array_map(
             [ReclamationModel::class, 'fromArray'],
             $this->db->query(
-                self::SELECT . " WHERE r.statut = 'ouverte'" . self::GROUP
-                . ' ORDER BY r.date_creation ASC LIMIT 5'
+                self::SELECT . " WHERE r.statut = 'en_cours'" . self::GROUP
+                . " ORDER BY FIELD(r.priorite, 'urgente', 'moyenne', 'faible'), r.date_limite ASC LIMIT 5"
             )->fetchAll()
         );
 
@@ -426,7 +833,9 @@ class ReclamationController
             'total'       => array_sum($byStatut),
             'byStatut'    => $byStatut,
             'byCategorie' => $byCategorie,
+            'byPriorite'  => $byPriorite,
             'avgMinutes'  => ($avg === false || $avg === null) ? null : (float) $avg,
+            'horsDelai'   => $horsDelai,
             'pending'     => $pending,
         ];
     }

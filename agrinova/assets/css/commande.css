@@ -1,0 +1,19 @@
+/* Module 2 — Marketplace : formulaire de commande et fiches commande (styles propres à ce module) */
+.card-block { border: 1.5px dashed #C9CFC9; border-radius: var(--radius); padding: 1em 1em .2em; margin-bottom: 1em; background: var(--cream); }
+.card-block[hidden] { display: none; }
+.form-panel h2 { font-size: 1.1rem; margin: .6em 0 .6em; }
+.livraison { display: grid; grid-template-columns: 1fr 1fr; gap: .3em 1.5em; margin: .6em 0 1em; padding: .8em 1em; border: 1px solid var(--line); border-radius: var(--radius); background: var(--cream); }
+.livraison p { margin: .15em 0; }
+.pay-badge { display: inline-block; font-weight: 700; font-size: .8rem; padding: .1em .6em; border: 1px solid var(--line); border-radius: 999px; margin-left: .3em; }
+.pay-paye { background: var(--mint-soft); }
+.pay-a_payer { background: var(--amber-soft); }
+.pay-rembourse { background: var(--red-soft); }
+.panel .form-actions { flex-wrap: wrap; }
+@media (max-width: 900px) { .livraison { grid-template-columns: 1fr; } }
+
+/* Charte « AgriNoVa Pro » (design du projet de référence) — habillage seulement */
+.pay-badge { border: 0; font-weight: 600; padding: .2em .65em; }
+.pay-paye { color: var(--deep); }
+.pay-a_payer { background: var(--amber-soft); color: var(--amber); }
+.pay-rembourse { color: var(--red); }
+.livraison { background: var(--paper); }

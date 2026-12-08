@@ -29,7 +29,7 @@ avec les colonnes **À faire → En cours → En revue → Terminé**.
 | M1-9 | Blocage / déblocage d’un compte | ✅ fait |
 | M1-10 | Profil et changement de mot de passe | ✅ fait |
 | M1-11 | Validation JavaScript + PHP de tous les formulaires du module | ✅ fait |
-| M1-12 | (Bonus) Mot de passe oublié par e-mail (PHPMailer) | à faire |
+| M1-12 | (Bonus) Mot de passe oublié par e-mail (PHPMailer) | ✅ fait |
 
 ## 3. Modules 2 à 7 — mêmes tâches pour chaque membre
 

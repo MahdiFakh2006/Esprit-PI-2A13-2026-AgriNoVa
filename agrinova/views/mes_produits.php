@@ -8,7 +8,10 @@ $query = ['action' => 'mes_produits', 'q' => $result['q'], 'categorie' => $resul
 ob_start();
 ?>
 <section class="hero"><h1>Mes produits</h1>
-    <p class="muted">Ajoutez, modifiez ou supprimez les produits que vous vendez sur AgriNoVa.</p></section>
+    <p class="muted">Ajoutez, modifiez ou supprimez les produits que vous vendez sur AgriNoVa.</p>
+    <p><a class="btn btn-small btn-ghost" href="index.php?action=mes_promotions">Mes promotions</a>
+       <a class="btn btn-small btn-ghost" href="index.php?action=traductions">🌐 Traductions (IA)</a></p></section>
+<?php require __DIR__ . '/_stock_alertes.php'; /* [AgriNoVa+] alerte stock <= 5 */ ?>
 
 <div class="toolbar">
     <form method="get" action="index.php" class="filters">
@@ -27,7 +30,10 @@ ob_start();
         </select>
         <button type="submit" class="btn btn-dark">Filtrer</button>
     </form>
-    <a class="btn btn-primary" href="index.php?action=mes_produit_create">+ Ajouter un produit</a>
+    <span>
+        <a class="btn btn-ghost" href="index.php?action=mes_promotions">Mes promotions</a> <!-- [AgriNoVa+] -->
+        <a class="btn btn-primary" href="index.php?action=mes_produit_create">+ Ajouter un produit</a>
+    </span>
 </div>
 
 <section class="panel">
@@ -45,9 +51,11 @@ ob_start();
                     <a href="index.php?action=produit_detail&amp;id=<?= e($p->getId()) ?>"><b><?= e($p->getNom()) ?></b></a>
                 </td>
                 <td><?= e($p->getCategorieNom()) ?></td>
-                <td><?= e(money($p->getPrix())) ?></td>
-                <td><?= $p->isEnRupture() ? '<span class="stock stock-out">Rupture</span>' : e($p->getStock()) ?></td>
+                <td><?= prixProduitHtml($p) /* [AgriNoVa+] */ ?></td>
+                <td><?= $p->isEnRupture() ? '<span class="stock stock-out">Rupture</span>'
+                    : ($p->isStockBas() ? '<span class="stock-low" title="Stock bas">' . e($p->getStock()) . ' · stock bas</span>' : e($p->getStock())) /* [AgriNoVa+] */ ?></td>
                 <td class="actions">
+                    <a class="btn btn-small" href="index.php?action=mes_promotions&amp;produit=<?= e($p->getId()) ?>">Promotion</a> <!-- [AgriNoVa+] -->
                     <a class="btn btn-small" href="index.php?action=mes_produit_edit&amp;id=<?= e($p->getId()) ?>">Modifier</a>
                     <form method="post" action="index.php?action=mes_produit_delete" class="inline"
                           data-confirm="Supprimer définitivement « <?= e($p->getNom()) ?> » ?">

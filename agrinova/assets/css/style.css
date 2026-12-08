@@ -541,3 +541,6 @@ body.front .fo-hero:first-child, body.front .container > .fo-hero:first-of-type 
 .site-foot-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 26px; border-top: 1px solid rgba(234, 242, 238, .08); font-size: 13px; }
 @media (max-width: 900px) { .site-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; } .site-who > span:last-child { display: none; } }
 body.front .container { max-width: 1320px; padding-left: 32px; padding-right: 32px; }
+
+/* M1 : lien « Mot de passe oublié ? » sous le champ mot de passe */
+.small-link { display: inline-block; margin-top: .45em; font-size: .85rem; }

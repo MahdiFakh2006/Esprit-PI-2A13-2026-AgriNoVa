@@ -1,0 +1,61 @@
+/* assets/css/reclamations.css — Module 5 : priorités, délais (SLA), notifications, évaluations, classement */
+.prio { display: inline-block; padding: .15em .65em; border-radius: 999px; font-size: .75rem; font-weight: 700; text-decoration: none; margin: 0 .25em .25em 0; }
+.prio-urgente { background: #FDE2E1; color: #A61B1B; }
+.prio-moyenne { background: #FFF1D6; color: #8A5A00; }
+.prio-faible  { background: #E3F4EA; color: #1E6B45; }
+.sla { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.sla-ok   { color: #1E6B45; }
+.sla-late { color: #A61B1B; }
+.sla-none { color: var(--muted, #5D6A63); }
+.dot-green { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22A36A; margin-right: .4em; vertical-align: middle; }
+.is-hidden { display: none !important; }
+.sub-title { font-size: .9rem; margin: 1.1em 0 .5em; color: var(--muted, #5D6A63); text-transform: uppercase; letter-spacing: .04em; }
+.section-title { margin: 1.6em 0 .7em; }
+.label-like { display: block; font-weight: 600; margin-bottom: .35em; }
+.actions-row { display: flex; flex-wrap: wrap; gap: .5em; margin: .6em 0 1em; }
+.translation { border-left: 3px solid var(--mint, #8EE3B5); padding: .4em .9em; margin: .7em 0; background: var(--line-2, #F2F4F1); border-radius: 0 8px 8px 0; }
+.bar-row-wide .bar-label { min-width: 130px; }
+.points-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1em; }
+.stars-static { color: #E6A700; letter-spacing: 1px; }
+/* Saisie de la note : 5 étoiles cliquables (ordre inversé pour colorer les étoiles précédentes) */
+.js-rating .stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: .15em; }
+.js-rating .stars input { position: absolute; opacity: 0; pointer-events: none; }
+.js-rating .stars label { font-size: 1.9rem; line-height: 1; color: #D5D9D6; cursor: pointer; transition: color .15s; }
+.js-rating .stars input:checked ~ label, .js-rating .stars label:hover, .js-rating .stars label:hover ~ label { color: #E6A700; }
+.js-rating .stars input:focus-visible + label { outline: 2px solid var(--deep, #0F5132); outline-offset: 2px; border-radius: 4px; }
+/* Cloche des notifications et alertes en direct */
+.notif-bell { position: relative; }
+.notif-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #22A36A; color: #fff; font-size: .68rem; font-weight: 700; display: grid; place-items: center; }
+.admin-bell { display: inline-flex; align-items: center; gap: .35em; margin-left: 1em; color: inherit; text-decoration: none; font-weight: 600; }
+.admin-bell .notif-count { position: static; }
+#toast-zone { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 50; max-width: 340px; }
+.toast { display: block; background: #0B1F17; color: #fff; padding: .8em 1em; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.25); text-decoration: none; font-size: .9rem; }
+.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif-list li { display: flex; justify-content: space-between; gap: 1em; padding: .85em 0; border-bottom: 1px solid var(--line-2, #ECEFEA); }
+.notif-list li.unread a { font-weight: 700; }
+.notif-list small { white-space: nowrap; }
+.podium-rang { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--line-2, #ECEFEA); font-weight: 700; }
+.podium-1 { background: #F6D26B; } .podium-2 { background: #D9DEE2; } .podium-3 { background: #E9B98C; }
+tr.me td { background: var(--mint-soft, #E3F7EC); }
+.niveau { display: inline-block; padding: .2em .75em; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.niveau-or { background: #F6D26B; color: #5A4300; }
+.niveau-argent { background: #D9DEE2; color: #33404A; }
+.niveau-bronze { background: #E9B98C; color: #5C3410; }
+.niveau-debutant { background: var(--line-2, #ECEFEA); color: var(--ink, #10201A); }
+/* En-tête : la cloche ajoute une icône, on resserre le menu pour qu'il reste sur une ligne */
+@media (min-width: 901px) and (max-width: 1400px) {
+    .site-head-in { gap: 14px 24px; }
+    .site-nav { gap: 8px 20px; font-size: 14.5px; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .site-who > span:last-child { display: none; } }
+/* Onglets du Back Office M5 (même style que ceux du M3) */
+.m3-tabs { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: 1em; }
+.m3-tabs a { padding: .4em 1em; border: 1px solid var(--line, #DDE3DE); border-radius: 999px; text-decoration: none; color: var(--ink, #10201A); font-weight: 600; background: #fff; }
+.m3-tabs a.active { background: var(--mint, #8EE3B5); }
+/* Liste des tickets (Back Office) : colonne « Ticket » lisible, tableau défilant au lieu d'être coupé */
+.bo-split > div > .panel { overflow-x: auto; }
+.bo-split .table td:first-child { min-width: 210px; }
+.bo-split .table td.actions { white-space: nowrap; }
+.bo-split .table .prio, .bo-split .table .status { white-space: nowrap; }
+.bo-split:has(.sla) { grid-template-columns: minmax(0, 1fr) 300px; }
+@media (max-width: 1450px) { .bo-split:has(.sla) { grid-template-columns: minmax(0, 1fr); } }

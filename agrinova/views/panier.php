@@ -6,6 +6,7 @@
 $title = 'Mon panier';
 ob_start();
 ?>
+<link rel="stylesheet" href="<?= asset('assets/css/catalogue.css') ?>">
 <section class="hero"><h1>Mon panier</h1></section>
 
 <?php if (!$cart['lignes']): ?>
@@ -22,7 +23,7 @@ ob_start();
             <tr>
                 <td><a href="index.php?action=produit_detail&amp;id=<?= e($p->getId()) ?>"><b><?= e($p->getNom()) ?></b></a>
                     <br><small class="muted"><?= e($p->getCategorieNom()) ?></small></td>
-                <td><?= e(money($p->getPrix())) ?></td>
+                <td><?= prixProduitHtml($p) /* [AgriNoVa+] */ ?></td>
                 <td>
                     <form method="post" action="index.php?action=panier_modifier" class="qty-form">
                         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
@@ -54,11 +55,7 @@ ob_start();
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <button type="submit" class="btn btn-danger">Annuler la commande</button>
         </form>
-        <form method="post" action="index.php?action=commande_valider" class="inline"
-              data-confirm="Valider la commande de <?= e(money($cart['total'])) ?> ?">
-            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-            <button type="submit" class="btn btn-primary">Valider la commande</button>
-        </form>
+        <a class="btn btn-primary" href="index.php?action=commande_formulaire">Passer la commande</a>
     </div>
 </section>
 <?php endif; ?>

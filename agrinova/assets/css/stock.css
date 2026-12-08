@@ -1,0 +1,35 @@
+/* assets/css/stock.css — M2 : alerte « stock bas » du vendeur (carte, jauge de stock, badges) */
+.stock-alert { background: #fff; border: 1px solid var(--line, #E1E6E2); border-left: 5px solid #E0A100; border-radius: 16px;
+    padding: 18px 20px; margin: 0 0 22px; box-shadow: 0 6px 22px rgba(11, 20, 16, .06); }
+.stock-alert-urgent { border-left-color: var(--red, #B42318); }
+.stock-alert-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.stock-alert-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+    background: var(--amber-soft, #FEF3E2); color: var(--amber, #B45309); }
+.stock-alert-urgent .stock-alert-icon { background: var(--red-soft, #FEF0EE); color: var(--red, #B42318); }
+.stock-alert-text { flex: 1 1 260px; }
+.stock-alert-text h2 { margin: 0; font-size: 1.1rem; }
+.stock-alert-text p { margin: 2px 0 0; color: var(--muted, #5D6A63); }
+.stock-txt-rupture { color: var(--red, #B42318); }
+.stock-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.stock-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(150px, 220px) auto; align-items: center; gap: 14px;
+    padding: 10px 12px; border-radius: 12px; background: var(--line-2, #F4F6F4); }
+.stock-thumb { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: #fff; display: grid; place-items: center; }
+.stock-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.stock-info { display: grid; min-width: 0; }
+.stock-name { font-weight: 700; color: var(--ink, #0B1410); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stock-name:hover { color: var(--deep, #0F5132); text-decoration: underline; }
+.stock-level { display: flex; align-items: center; gap: 10px; }
+.stock-gauge { flex: 1; height: 8px; border-radius: 999px; background: #E3E7E4; overflow: hidden; }
+.stock-gauge-fill { display: block; height: 100%; border-radius: 999px; }
+.stock-gauge-fill.is-warn { background: #E0A100; }
+.stock-gauge-fill.is-low { background: #E86A1A; }
+.stock-gauge-fill.is-out { background: var(--red, #B42318); }
+.stock-badge { font-size: .75rem; font-weight: 700; padding: .2em .65em; border-radius: 999px; white-space: nowrap; }
+.stock-badge-warn { background: var(--amber-soft, #FEF3E2); color: var(--amber, #B45309); }
+.stock-badge-low { background: #FDE8DA; color: #A4410E; }
+.stock-badge-out { background: var(--red-soft, #FEF0EE); color: var(--red, #B42318); }
+@media (max-width: 720px) {
+    .stock-item { grid-template-columns: 44px minmax(0, 1fr); }
+    .stock-level, .stock-edit { grid-column: 2; }
+    .stock-alert-cta { width: 100%; text-align: center; }
+}

@@ -39,6 +39,8 @@ ob_start();
     <p class="muted">Bienvenue dans votre espace personnel (Front Office).</p>
 </section>
 
+<?php require __DIR__ . '/_stock_alertes.php'; /* M2 (Eya) : alerte stock bas pour le vendeur */ ?>
+
 <section class="cards">
     <?php foreach ($shortcuts as $sc):
         [$code, $label, $desc] = $sc;

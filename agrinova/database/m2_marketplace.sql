@@ -11,6 +11,16 @@ CREATE TABLE IF NOT EXISTS commande (
     date_commande  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     total          DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (total >= 0),
     statut         ENUM('en_attente', 'confirmee', 'annulee') NOT NULL DEFAULT 'en_attente',
+    -- Livraison (saisie par l'agriculteur au moment de la commande)
+    adresse        VARCHAR(200) NOT NULL DEFAULT '',
+    ville          VARCHAR(60)  NOT NULL DEFAULT '',
+    code_postal    VARCHAR(10)  NOT NULL DEFAULT '',
+    telephone      VARCHAR(20)  NOT NULL DEFAULT '',
+    -- Paiement : on ne stocke JAMAIS le numéro complet ni le CVV, seulement le titulaire et les 4 derniers chiffres
+    mode_paiement   ENUM('carte', 'espece') NOT NULL DEFAULT 'espece',
+    statut_paiement ENUM('a_payer', 'paye', 'rembourse') NOT NULL DEFAULT 'a_payer',
+    carte_titulaire VARCHAR(60) NULL,
+    carte_derniers4 CHAR(4) NULL,
     CONSTRAINT fk_commande_agriculteur
         FOREIGN KEY (id_agriculteur) REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

@@ -20,3 +20,16 @@ config/mail.php
 
 # Clé API MapTiler (carte réelle, M7)
 config/maps.php
+
+# Clé de l’API Gemini (traduction IA, M2)
+config/ai_config.php
+
+# Clé de l’IA des réclamations (M5)
+config/ai.php
+
+# SMS Twilio (M2)
+config/sms_config.php
+
+# Dépendances Composer (SDK Anthropic, M2) : installées avec « composer install »
+vendor/
+composer.lock
