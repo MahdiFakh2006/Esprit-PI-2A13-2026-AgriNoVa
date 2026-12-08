@@ -83,6 +83,35 @@ ob_start();
             <?= fieldError($errors, 'image') ?>
         </div>
 
+        <?php /* [AgriNoVa+] Traduction multilingue avec IA (FR / AR / EN) — enregistrée avec le produit */
+        $trErrors = $errors;
+        $trProduitId = $isEdit ? $editProduit->getId() : 0;
+        $trSourceNom = '#nom';
+        $trSourceDesc = '#description';
+        $trEtats = $traductionsProduit ?? [];
+        $trHash = $isEdit ? TraductionController::hashSource($editProduit->getNom(), $editProduit->getDescription()) : null;
+        $trValeurs = [];
+        $trLangueSource = (string) ($old['traduction_langue_source'] ?? '');
+        foreach ($trEtats as $trLang => $trT) {
+            $trValeurs[$trLang] = ['nom' => $trT->getNom(), 'description' => $trT->getDescription(), 'source' => $trT->getSource()];
+            $trLangueSource = $trLangueSource ?: $trT->getLangueSource();
+        }
+        if (isset($old['traductions']) && is_array($old['traductions'])) {
+            $trValeurs = $old['traductions']; // réaffichage après une erreur
+        }
+        ?>
+        <link rel="stylesheet" href="assets/css/metiers.css">
+        <?php require __DIR__ . '/_traduction_champs.php'; ?>
+        <label class="check tr-publier">
+            <?php $trToutesPubliees = $trEtats && !array_filter($trEtats, fn($t) => !$t->isValide()); ?>
+            <input type="checkbox" name="traductions_publier" value="1"
+                <?= (isset($old['traductions']) ? !empty($old['traductions_publier']) : $trToutesPubliees) ? 'checked' : '' ?>>
+            J’ai vérifié ces traductions : les publier dans le catalogue (sinon elles sont enregistrées comme brouillon).
+        </label>
+        <?php if ($isEdit): ?>
+            <p class="hint"><a href="index.php?action=traduction_produit&amp;id=<?= e($editProduit->getId()) ?>">Gérer les traductions de ce produit (consulter, supprimer…)</a></p>
+        <?php endif; ?>
+
         <div class="form-actions">
             <a class="btn btn-ghost" href="index.php?action=<?= e($listAction) ?>">Annuler</a>
             <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Enregistrer les modifications' : 'Ajouter le produit' ?></button>

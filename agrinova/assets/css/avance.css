@@ -1,0 +1,54 @@
+/* =========================================================
+   AgriNoVa — Module 2 : fonctionnalités avancées
+   (stock intelligent, promotions automatiques, avis et notation)
+   Fichier à part : style.css n'est pas modifié. Chargé par layout.php et layout_admin.php.
+   ========================================================= */
+
+.small { font-size: .85rem; }
+
+/* ---------- Stock intelligent ---------- */
+.stock-alert { background: var(--amber-soft); border: 2px solid #D9A000; border-radius: var(--radius); padding: 1em 1.3em; margin-bottom: 1.2em; }
+.stock-alert h2 { margin: 0 0 .3em; font-size: 1.1rem; }
+.stock-alert ul { margin: .4em 0 .8em; padding-left: 1.2em; }
+.stock-alert .stock-out-text { color: var(--red); font-weight: 700; }
+.stock-low { color: var(--amber); font-weight: 700; }
+.stock-low::before { content: "⚠ "; }
+
+/* ---------- Promotions ---------- */
+.price-old { color: var(--muted); text-decoration: line-through; margin-right: .3em; }
+.price-promo { color: var(--red); font-weight: 800; }
+.promo-badge { display: inline-block; background: var(--red); color: #fff; font-weight: 800; font-size: .8rem; padding: .1em .6em; border-radius: 999px; vertical-align: middle; }
+.promo-note { margin: .2em 0 .8em; padding: .6em .9em; background: var(--red-soft); border: 1.5px solid var(--red); border-radius: var(--radius); font-size: .92rem; }
+.promo-status { font-weight: 700; font-size: .85rem; }
+.promo-active { color: var(--green); }
+.promo-a_venir { color: var(--amber); }
+.promo-terminee { color: var(--muted); }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 1em; }
+
+/* ---------- Avis et notation ---------- */
+.stars { color: #E5A400; letter-spacing: 1px; white-space: nowrap; }
+.stars-off { color: var(--line); }
+.avis-summary { display: flex; gap: 2em; flex-wrap: wrap; align-items: center; margin-bottom: 1em; }
+.avis-moyenne { font-size: 2.4rem; line-height: 1; }
+.avis-bars { flex: 1; min-width: 220px; max-width: 420px; }
+.avis-bar { display: grid; grid-template-columns: 2.6em 1fr 2em; gap: .5em; align-items: center; font-size: .85rem; }
+.avis-bar-track { background: var(--line); border-radius: 999px; height: .6em; overflow: hidden; }
+.avis-bar-fill { display: block; height: 100%; background: #E5A400; }
+.avis-list { list-style: none; margin: 0; padding: 0; }
+.avis-item { padding: .8em 0; border-top: 1px solid var(--line); }
+.avis-item:first-child { border-top: 0; }
+.avis-meta { display: flex; gap: .8em; flex-wrap: wrap; align-items: center; }
+.avis-comment { margin: .3em 0 0; white-space: pre-line; }
+.avis-form { border-top: 1.5px dashed #C9CFC9; margin-top: 1em; padding-top: 1em; max-width: 620px; }
+.avis-form textarea { width: 100%; min-height: 6em; font: inherit; }
+.avis-link { font-size: .85rem; }
+
+/* Charte « AgriNoVa Pro » (design du projet de référence) — habillage seulement */
+.stock-alert { background: var(--amber-soft); border: 1px solid #F6D9A8; }
+.stock-alert h2 { color: var(--amber); }
+.promo-badge { font-weight: 700; }
+.promo-note { border: 1px solid #F3C9C2; }
+.promo-active { color: var(--deep); }
+.avis-moyenne { font-family: var(--font-title); font-weight: 700; }
+.avis-bar-track { background: var(--line-2); }
+.avis-item { border-top-color: var(--line-2); }

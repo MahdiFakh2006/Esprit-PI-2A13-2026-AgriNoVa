@@ -75,4 +75,60 @@ HTML;
             return false;
         }
     }
+
+    /**
+     * MODULE 5 — Mailing : prévient l'utilisateur qu'une nouvelle réponse a été ajoutée à sa réclamation.
+     * Renvoie true si l'e-mail est parti (false en mode démo ou en cas d'échec : jamais d'exception).
+     */
+    public static function sendReponseNotification(string $email, string $nomComplet, int $idReclamation, string $sujet, string $extrait): bool
+    {
+        if (!self::isEnabled()) {
+            return false;
+        }
+
+        $host = preg_replace('/[^A-Za-z0-9\.\-:]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
+        $lien = $scheme . '://' . $host . $dir . '/index.php?action=reclamation_detail&id=' . $idReclamation;
+
+        $mail = new PHPMailer(true);
+        try {
+            $mail->isSMTP();
+            $mail->Host       = MAIL_HOST;
+            $mail->Port       = MAIL_PORT;
+            $mail->SMTPAuth   = true;
+            $mail->Username   = MAIL_USERNAME;
+            $mail->Password   = MAIL_PASSWORD;
+            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->CharSet    = 'UTF-8';
+            $mail->Timeout    = 15;
+
+            $mail->setFrom(MAIL_FROM, MAIL_FROM_NAME);
+            $mail->addAddress($email, $nomComplet);
+
+            $nom = htmlspecialchars($nomComplet, ENT_QUOTES, 'UTF-8');
+            $titre = htmlspecialchars($sujet, ENT_QUOTES, 'UTF-8');
+            $texte = nl2br(htmlspecialchars(mb_substr($extrait, 0, 400), ENT_QUOTES, 'UTF-8'));
+            $href = htmlspecialchars($lien, ENT_QUOTES, 'UTF-8');
+            $mail->isHTML(true);
+            $mail->Subject = 'AgriNoVa : nouvelle réponse à votre réclamation #' . $idReclamation;
+            $mail->Body = <<<HTML
+<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1f2d24">
+  <h2 style="color:#1f7a4d">Bonjour $nom,</h2>
+  <p>L'équipe AgriNoVa a répondu à votre réclamation <b>« $titre »</b> :</p>
+  <blockquote style="background:#eef7f1;border-left:4px solid #1f7a4d;margin:16px 0;padding:12px 16px;border-radius:6px">$texte</blockquote>
+  <p><a href="$href" style="background:#86E3CE;color:#232323;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Voir la réponse complète</a></p>
+  <p style="color:#6b7a70;font-size:13px">Vous pouvez répondre directement depuis votre espace « Mes réclamations ».</p>
+</div>
+HTML;
+            $mail->AltBody = "Bonjour $nomComplet,\nL'équipe AgriNoVa a répondu à votre réclamation « $sujet ».\n\n"
+                . mb_substr($extrait, 0, 400) . "\n\nVoir la réponse : $lien";
+
+            $mail->send();
+            return true;
+        } catch (MailException $e) {
+            error_log('Envoi e-mail impossible vers ' . $email . ' : ' . $mail->ErrorInfo);
+            return false;
+        }
+    }
 }

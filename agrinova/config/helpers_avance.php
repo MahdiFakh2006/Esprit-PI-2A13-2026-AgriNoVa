@@ -39,11 +39,13 @@ function prixProduitHtml(ProduitModel $p): string
         . '<span class="promo-badge">−' . e($p->getPromoPourcentage()) . ' %</span>';
 }
 
-/** Date AAAA-MM-JJ → JJ/MM/AAAA. */
-function dateFr(string $date): string
-{
-    $t = strtotime($date);
-    return $t ? date('d/m/Y', $t) : '';
+/** Date AAAA-MM-JJ → JJ/MM/AAAA (déjà définie dans helpers.php par le module 4 : on ne la redéclare pas). */
+if (!function_exists('dateFr')) {
+    function dateFr(string $date): string
+    {
+        $t = strtotime($date);
+        return $t ? date('d/m/Y', $t) : '';
+    }
 }
 
 /** Libellé d'une promotion selon son statut calculé par SQL. */

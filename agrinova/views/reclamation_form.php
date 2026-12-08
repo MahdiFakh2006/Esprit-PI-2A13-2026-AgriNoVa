@@ -12,7 +12,7 @@ ob_start();
 ?>
 <section class="hero">
     <h1><?= e($title) ?></h1>
-    <p class="muted">Choisissez la catégorie concernée et décrivez le problème : notre équipe vous répond dans votre espace « Mes réclamations ».</p>
+    <p class="muted">Choisissez la catégorie concernée et décrivez le problème : l’administrateur est alerté dès l’envoi et vous répond dans votre espace « Mes réclamations ».</p>
 </section>
 
 <section class="panel form-panel">
@@ -48,6 +48,14 @@ ob_start();
                       maxlength="<?= ReclamationController::DESC_MAX ?>"><?= old($old, 'description') ?></textarea>
             <small class="hint"><?= ReclamationController::DESC_MIN ?> caractères minimum : indiquez la date, le produit ou l’équipement concerné et ce qui s’est passé.</small>
             <?= fieldError($errors, 'description') ?>
+        </div>
+
+        <div class="field">
+            <label for="date_naissance">Date de naissance <small class="muted">(facultatif)</small></label>
+            <input type="date" id="date_naissance" name="date_naissance" value="<?= old($old, 'date_naissance') ?>" class="<?= invalid($errors, 'date_naissance') ?>"
+                   max="<?= e(date('Y-m-d')) ?>" data-rules="date|pastdate">
+            <small class="hint">Sert uniquement aux statistiques par tranche d’âge de l’équipe AgriNoVa.</small>
+            <?= fieldError($errors, 'date_naissance') ?>
         </div>
 
         <div class="form-actions">

@@ -10,8 +10,8 @@ $siteConnecte = AuthController::isAuthenticated();
 // libellé => [action, actions qui allument le lien]
 $siteMenus = [
     'agriculteur' => [
-        'Mon espace'    => ['dashboard', ['dashboard', 'profile']],
-        'Marketplace'   => ['catalogue', ['catalogue', 'produit_detail', 'produit_comparer', 'panier', 'mes_commandes']],
+        'Mon espace'    => ['dashboard', ['dashboard', 'profile', 'sms_preferences']],
+        'Marketplace'   => ['catalogue', ['catalogue', 'produit_detail', 'produit_comparer', 'panier', 'mes_commandes', 'commande_formulaire', 'commande_edit', 'favoris', 'mes_factures', 'facture_detail']],
         'Location'      => ['equipements', ['equipements', 'equipement_detail', 'reservation_create', 'reservation_edit', 'mes_reservations']],
         'Diagnostic IA' => ['diagnostic', ['diagnostic', 'analyse_resultat', 'mes_analyses', 'mes_demandes_maladie', 'demande_maladie_new', 'demande_maladie_edit', 'stats_maladies']],
         'Formations'    => ['formations', ['formations', 'formation_detail', 'mes_formations', 'formations_calendrier']],
@@ -19,15 +19,15 @@ $siteMenus = [
         'Support'       => ['mes_reclamations', ['mes_reclamations', 'reclamation_new', 'reclamation_edit', 'reclamation_detail', 'faq']],
     ],
     'vendeur' => [
-        'Mon espace'     => ['dashboard', ['dashboard', 'profile']],
-        'Mes produits'   => ['mes_produits', ['mes_produits', 'mes_produit_create', 'mes_produit_edit']],
+        'Mon espace'     => ['dashboard', ['dashboard', 'profile', 'sms_preferences']],
+        'Mes produits'   => ['mes_produits', ['mes_produits', 'mes_produit_create', 'mes_produit_edit', 'mes_promotions', 'traductions', 'traduction_produit']],
         'Marketplace'    => ['catalogue', ['catalogue', 'produit_detail', 'produit_comparer']],
         'Location'       => ['mes_equipements', ['mes_equipements', 'mes_equipement_create', 'mes_equipement_edit', 'reservations_recues', 'equipements', 'equipement_detail']],
         'Formations'     => ['formations', ['formation_proposer', 'formation_modifier', 'formation_inscrits', 'formations', 'formation_detail', 'formations_calendrier']],
         'Support'        => ['mes_reclamations', ['mes_reclamations', 'reclamation_new', 'reclamation_edit', 'reclamation_detail', 'faq']],
     ],
     'parrain' => [
-        'Mon espace'         => ['dashboard', ['dashboard', 'profile']],
+        'Mon espace'         => ['dashboard', ['dashboard', 'profile', 'sms_preferences']],
         'Adopte un olivier'  => ['oliviers', ['oliviers', 'arbre_detail']],
         'Mes parrainages'    => ['mes_parrainages', ['mes_parrainages']],
         'Support'            => ['mes_reclamations', ['mes_reclamations', 'reclamation_new', 'reclamation_edit', 'reclamation_detail', 'faq']],
@@ -70,6 +70,11 @@ foreach (array_slice(preg_split('/\s+/', trim($siteNom)) ?: [], 0, 2) as $mot) {
                         <?php if ($nbPanier > 0): ?><span class="site-badge"><?= e($nbPanier) ?></span><?php endif; ?>
                     </a>
                 <?php endif; ?>
+                <?php $notifNbHeader = NotificationController::unreadCount(AuthController::currentUserId()); ?>
+                <a class="site-icon notif-bell" href="index.php?action=notifications" aria-label="Notifications, <?= e($notifNbHeader) ?> non lue(s)" title="Notifications">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    <span class="notif-count<?= $notifNbHeader ? '' : ' is-hidden' ?>" data-notif-count><?= e($notifNbHeader) ?></span>
+                </a>
                 <a class="site-who <?= $siteAction === 'profile' ? 'current' : '' ?>" href="index.php?action=profile" title="Connecté en tant que <?= e($siteNom) ?> — mon profil">
                     <span class="site-avatar" aria-hidden="true"><?= e($siteInitiales) ?></span>
                     <span><?= e($siteNom) ?><small>Connecté · <?= e(roleLabel($siteRole)) ?></small></span>

@@ -1,12 +1,18 @@
 <?php
 /**
  * controllers/ReponseController.php
- * MODULE 5 — Réponses aux réclamations (côté « N » de la jointure Reclamation 1 — N Reponse).
- * Seul l'administrateur répond : chaque action est protégée dans index.php (requireRole('admin'))
- * ET revérifiée ici.
+ * MODULE 5 — Réponses aux réclamations (côté « N » de la jointure Reclamation 1 — N Reponse)
+ * et MESSAGERIE INTERNE : le fil d'une réclamation est une conversation entre l'administrateur et l'utilisateur.
+ *  - l'administrateur répond à n'importe quelle réclamation ;
+ *  - l'utilisateur écrit seulement dans SES réclamations ;
+ *  - chaque nouveau message déclenche une notification interne (point vert) ; une réponse de l'admin
+ *    déclenche en plus un e-mail automatique à l'utilisateur ;
+ *  - modifier ou supprimer un message reste réservé à l'administrateur.
+ * Chaque action est protégée dans index.php (requireRole) ET revérifiée ici.
  */
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/ReclamationController.php';
+require_once __DIR__ . '/NotificationController.php';
 require_once __DIR__ . '/../models/ReponseModel.php';
 
 class ReponseController
@@ -21,11 +27,13 @@ class ReponseController
 
     private PDO $db;
     private ReclamationController $reclamations;
+    private NotificationController $notifications;
 
     public function __construct(ReclamationController $reclamations)
     {
         $this->db = Database::getConnexion();
         $this->reclamations = $reclamations;
+        $this->notifications = new NotificationController();
     }
 
     private static function csrfMessage(array $post): ?string
@@ -52,7 +60,7 @@ class ReponseController
     // LECTURE
     // ==============================================================
 
-    /** Le fil de réponses d'une réclamation, de la plus ancienne à la plus récente. */
+    /** Le fil de discussion d'une réclamation, du plus ancien au plus récent. */
     public function listByReclamation(int $idReclamation): array
     {
         $stmt = $this->db->prepare(
@@ -70,52 +78,89 @@ class ReponseController
         return $row ? ReponseModel::fromArray($row) : null;
     }
 
+    /**
+     * MESSAGERIE : les conversations (réclamations ayant au moins un message), la plus récente d'abord.
+     * Admin : toutes. Utilisateur : seulement les siennes.
+     */
+    public function conversations(int $userId, bool $asAdmin): array
+    {
+        $where = $asAdmin ? '' : ' AND r.id_utilisateur = :u';
+        $stmt = $this->db->prepare(
+            "SELECT r.id_reclamation, r.sujet, r.statut, CONCAT(u.prenom, ' ', u.nom) AS auteur_nom,
+                    (SELECT x.message FROM reponse x WHERE x.id_reclamation = r.id_reclamation
+                      ORDER BY x.date_reponse DESC, x.id_reponse DESC LIMIT 1) AS dernier_message,
+                    (SELECT CONCAT(xu.prenom, ' ', xu.nom) FROM reponse x JOIN utilisateur xu ON xu.id_utilisateur = x.id_auteur
+                      WHERE x.id_reclamation = r.id_reclamation ORDER BY x.date_reponse DESC, x.id_reponse DESC LIMIT 1) AS dernier_auteur,
+                    (SELECT MAX(x.date_reponse) FROM reponse x WHERE x.id_reclamation = r.id_reclamation) AS derniere_date,
+                    (SELECT COUNT(*) FROM reponse x WHERE x.id_reclamation = r.id_reclamation) AS nb
+             FROM reclamation r
+             JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+             WHERE EXISTS (SELECT 1 FROM reponse e WHERE e.id_reclamation = r.id_reclamation)$where
+             ORDER BY derniere_date DESC
+             LIMIT 100"
+        );
+        $stmt->execute($asAdmin ? [] : [':u' => $userId]);
+        return $stmt->fetchAll();
+    }
+
     // ==============================================================
     // CRÉATION / MODIFICATION / SUPPRESSION
     // ==============================================================
 
-    /** L'admin répond. Si la réclamation était « ouverte », elle passe automatiquement « en cours ». */
+    /**
+     * Poste un message dans le fil. L'admin répond à n'importe quelle réclamation ; l'utilisateur seulement à la sienne.
+     * Une réclamation résolue est terminée : plus de nouveau message.
+     */
     public function create(int $idReclamation, int $authorId, array $post): array
     {
         if ($msg = self::csrfMessage($post)) {
             return ['global' => $msg];
         }
-        if (!AuthController::hasRole('admin')) {
-            return ['global' => 'Seul l’administrateur peut répondre aux réclamations.'];
-        }
-        $rec = $this->reclamations->find($idReclamation);
+        $isAdmin = AuthController::hasRole('admin');
+        $rec = $isAdmin
+            ? $this->reclamations->find($idReclamation)
+            : $this->reclamations->findForUser($idReclamation, $authorId); // un client ne peut écrire que dans SA réclamation
         if ($rec === null) {
             return ['global' => 'Réclamation introuvable.'];
         }
-        if ($rec->getStatut() === 'cloturee') {
-            return ['global' => 'Cette réclamation est clôturée : on ne peut plus y répondre.'];
+        if ($rec->isResolue()) {
+            return ['global' => 'Cette réclamation est résolue : la conversation est terminée.'];
         }
         $errors = self::validateMessage($post);
         if ($errors) {
             return $errors;
         }
+        $message = trim((string) $post['message']);
 
         try {
-            $this->db->beginTransaction();
             $stmt = $this->db->prepare(
                 'INSERT INTO reponse (id_reclamation, id_auteur, message) VALUES (:rec, :auteur, :message)'
             );
-            $stmt->execute([
-                ':rec'     => $idReclamation,
-                ':auteur'  => $authorId,
-                ':message' => trim((string) $post['message']),
-            ]);
-            if ($rec->getStatut() === 'ouverte') {
-                $up = $this->db->prepare("UPDATE reclamation SET statut = 'en_cours' WHERE id_reclamation = :id");
-                $up->execute([':id' => $idReclamation]);
-            }
-            $this->db->commit();
+            $stmt->execute([':rec' => $idReclamation, ':auteur' => $authorId, ':message' => $message]);
         } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
             error_log('Erreur ajout réponse : ' . $e->getMessage());
             return ['global' => 'Une erreur technique est survenue. Réessayez.'];
+        }
+
+        if ($isAdmin) {
+            // 1. Notification interne (point vert) pour l'utilisateur
+            $this->notifications->notify(
+                $rec->getIdUtilisateur(),
+                'reponse',
+                'Nouvelle réponse à votre réclamation « ' . $rec->getSujet() . ' »',
+                'index.php?action=reclamation_detail&id=' . $idReclamation,
+                $idReclamation
+            );
+            // 2. Mailing automatique (sans effet en mode démo ; un échec d'envoi n'empêche jamais la réponse)
+            Mailer::sendReponseNotification($rec->getAuteurEmail(), $rec->getAuteurNom(), $idReclamation, $rec->getSujet(), $message);
+        } else {
+            // L'utilisateur écrit : alerte pour l'administrateur
+            $this->notifications->notifyAdmins(
+                'message',
+                'Nouveau message de ' . $rec->getAuteurNom() . ' sur la réclamation #' . $idReclamation,
+                'index.php?action=admin_reclamation_detail&id=' . $idReclamation,
+                $idReclamation
+            );
         }
         return [];
     }

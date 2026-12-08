@@ -6,6 +6,8 @@
  */
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/../models/ProduitModel.php';
+require_once __DIR__ . '/PromotionController.php'; // [AgriNoVa+] prix promotionnel
+require_once __DIR__ . '/AvisController.php';       // [AgriNoVa+] note moyenne
 
 class ProduitController
 {
@@ -16,7 +18,9 @@ class ProduitController
     public const MAX_IMAGE_BYTES = 2097152; // 2 Mo
 
     /** Jointure Produit N — 1 Categorie et Produit N — 1 Utilisateur (vendeur). */
-    private const SELECT = 'SELECT p.*, c.nom AS categorie_nom, CONCAT(u.prenom, \' \', u.nom) AS vendeur_nom
+    // [AgriNoVa+] + promo_pourcentage / promo_date_fin (promotion active) et note_moyenne / nb_avis
+    private const SELECT = 'SELECT p.*, c.nom AS categorie_nom, CONCAT(u.prenom, \' \', u.nom) AS vendeur_nom, '
+                            . PromotionController::SQL_COLONNE_PROMO . ', ' . AvisController::SQL_COLONNES_AVIS . '
                             FROM produit p
                             JOIN categorie c ON p.id_categorie = c.id_categorie
                             JOIN utilisateur u ON p.id_vendeur = u.id_utilisateur';

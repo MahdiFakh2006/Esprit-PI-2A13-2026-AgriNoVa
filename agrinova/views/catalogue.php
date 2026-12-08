@@ -8,6 +8,7 @@ $query = ['action' => 'catalogue', 'q' => $result['q'], 'categorie' => $result['
           'prix_min' => $result['prix_min'], 'prix_max' => $result['prix_max'], 'sort' => $result['sort']];
 ob_start();
 ?>
+<link rel="stylesheet" href="<?= asset('assets/css/catalogue.css') ?>">
 <section class="fo-hero">
     <div class="fo-hero-in">
         <div class="fo-hero-text">
@@ -61,6 +62,13 @@ ob_start();
         <div class="toolbar mk-toolbar">
             <p class="muted"><b><?= e($result['total']) ?></b> produit(s)</p>
             <div class="mk-toolbar-right">
+                <nav class="lang-switch" aria-label="Langue du catalogue">
+                    <?php foreach (TraductionController::LANGUES as $code => $libelle): ?>
+                        <a class="<?= ($langue ?? 'fr') === $code ? 'actif' : '' ?>" lang="<?= e($code) ?>"
+                           href="index.php?<?= e(http_build_query(['action' => 'catalogue', 'lang' => $code] + array_intersect_key($_GET, array_flip(['q', 'categorie', 'sort'])))) ?>"><?= e($libelle) ?></a>
+                    <?php endforeach; ?>
+                </nav>
+                <?php if ($canBuy): ?><a class="btn btn-ghost" href="index.php?action=favoris">♥ Mes favoris</a><?php endif; ?>
                 <a class="btn btn-ghost" href="index.php?action=produit_comparer">Comparer deux produits</a>
                 <form method="get" action="index.php" class="mk-sort">
                     <?php foreach (['action' => 'catalogue', 'q' => $result['q'], 'categorie' => $result['categorie'] ?: '', 'prix_min' => $result['prix_min'], 'prix_max' => $result['prix_max']] as $k => $v): ?>
