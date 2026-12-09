@@ -148,7 +148,7 @@ ob_start();
 
     <section class="panel">
         <h2>🤖 Intelligence artificielle</h2>
-        <p class="muted"><?= $aiConfigured ? 'IA connectée (' . e(AI_PROVIDER) . ').' : 'Mode démo : analyse locale et traduction MyMemory (configurez config/ai.php pour une vraie IA).' ?></p>
+        <p class="muted"><?= $aiConfigured ? 'IA connectée (' . e(AiService::fournisseur()) . '). Si elle ne répond pas, l’analyse locale prend le relais.' : 'Mode démo : analyse locale et traduction MyMemory (mettez GEMINI_API_KEY dans config/ai_config.php pour une vraie IA).' ?></p>
         <div class="actions-row">
             <form method="post" action="index.php?action=admin_reclamation_analyse" class="inline">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
@@ -165,7 +165,7 @@ ob_start();
 
         <?php foreach ($translations as $lang => $tr): ?>
             <div class="translation" dir="<?= e($dirOf($lang)) ?>">
-                <small class="muted">Traduction en <?= e(strtolower(AiService::LANGUES[$lang] ?? $lang)) ?> (<?= $tr['mode'] === 'ia' ? 'IA' : 'MyMemory' ?>)</small>
+                <small class="muted">Traduction en <?= e(strtolower(AiService::LANGUES[$lang] ?? $lang)) ?> (<?= $tr['mode'] === 'ia' ? 'IA · ' . e(AiService::fournisseur()) : 'MyMemory' ?>)</small>
                 <p><b><?= e($tr['sujet']) ?></b></p>
                 <p class="msg-text"><?= nl2br(e($tr['description'])) ?></p>
             </div>
