@@ -15,8 +15,9 @@
 //   'anthropic' → API Claude (payante) : « composer install » + ANTHROPIC_API_KEY ci-dessous.
 const AI_PROVIDER       = 'mymemory';
 const MYMEMORY_EMAIL    = '';                 // facultatif : votre e-mail augmente le quota gratuit quotidien de MyMemory
-const GEMINI_API_KEY    = '';                 // ex. 'AIza...' (seulement si AI_PROVIDER = 'gemini')
+const GEMINI_API_KEY    = '';                 // ex. 'AIza...' : traduction (si AI_PROVIDER = 'gemini') ET diagnostic IA des feuilles (M3)
 const GEMINI_MODEL      = 'gemini-flash-latest';
+const DIAGNOSTIC_IA     = true;               // M3 : analyse des photos de feuilles par Gemini (si GEMINI_API_KEY est remplie) ; false = analyse des couleurs seule
 const AI_ENABLED        = true;
 const ANTHROPIC_API_KEY = '';                 // ex. 'sk-ant-...'  (laisser vide si variable d'environnement ou « ant auth login »)
 const AI_MODEL          = 'claude-opus-5-5';  // modèle Claude utilisé pour les traductions

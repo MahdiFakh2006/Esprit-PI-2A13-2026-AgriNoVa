@@ -1,7 +1,7 @@
 <?php
 /**
  * views/admin_analyses.php — BACK OFFICE : toutes les analyses + statistiques.
- * Attend : $result (analyses, total, page, pages, culture, etat), $stats, $cultures, $detail, $maladieDetail, $csrfToken
+ * Attend : $result (analyses, total, page, pages, culture, etat), $stats, $cultures, $detail, $maladieDetail, $maladiesCulture, $csrfToken
  */
 $title = 'Analyses IA';
 $subtitle = 'Module 3 · diagnostics envoyés par les agriculteurs et validation des résultats douteux';
@@ -115,6 +115,32 @@ ob_start();
             <?php if ($maladieDetail): ?>
                 <p class="an-treat"><small>Traitement conseillé</small><?= e($maladieDetail->getTraitement()) ?></p>
             <?php endif; ?>
+            <form method="post" action="index.php?action=admin_analyse_ia" class="js-ia-form an-edit">
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="id" value="<?= (int) $d->getId() ?>">
+                <button type="submit" class="btn btn-small btn-dark btn-block btn-ia">🤖 Analyser avec l’IA</button>
+            </form>
+            <form method="post" action="index.php?action=admin_analyse_corriger" class="js-validate an-edit" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="id" value="<?= (int) $d->getId() ?>">
+                <div class="field">
+                    <label for="id_maladie">Corriger le diagnostic (expert)</label>
+                    <?php if ($maladiesCulture): ?>
+                        <select id="id_maladie" name="id_maladie" data-rules="required">
+                            <option value="">— Choisir la bonne maladie —</option>
+                            <?php foreach ($maladiesCulture as $m): ?>
+                                <option value="<?= (int) $m['id_maladie'] ?>" <?= (int) $m['id_maladie'] === $d->getIdMaladie() ? 'selected' : '' ?>><?= e($m['nom']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="field-error"></small>
+                    <?php else: ?>
+                        <p class="muted"><small>Aucune maladie connue pour « <?= e($d->getCulture()) ?> » : ajoutez-la dans « Gérer les maladies ».</small></p>
+                    <?php endif; ?>
+                </div>
+                <?php if ($maladiesCulture): ?>
+                    <button type="submit" class="btn btn-small btn-dark btn-block">Valider la correction</button>
+                <?php endif; ?>
+            </form>
             <form method="post" action="index.php?action=admin_analyse_delete" data-confirm="Supprimer cette analyse ?">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="id" value="<?= (int) $d->getId() ?>">
@@ -135,6 +161,7 @@ ob_start();
     </section>
 </aside>
 </div>
+<script src="<?= asset('assets/js/ia-bouton.js') ?>" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout_admin.php';
