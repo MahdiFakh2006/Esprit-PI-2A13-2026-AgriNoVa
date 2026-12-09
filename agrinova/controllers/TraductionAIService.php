@@ -268,30 +268,59 @@ TXT;
         return defined('GEMINI_API_KEY') ? trim((string) GEMINI_API_KEY) : '';
     }
 
+    /** Modèles essayés si le modèle principal est surchargé (503), indisponible ou trop lent. */
+    private const MODELES_SECOURS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+
     private function appelGemini(string $contenu): mixed
     {
-        $modele = defined('GEMINI_MODEL') && GEMINI_MODEL !== '' ? (string) GEMINI_MODEL : 'gemini-flash-latest';
         $consigne = self::SYSTEM_PROMPT . "\n\nRéponds UNIQUEMENT avec un objet JSON de la forme :\n"
             . '{"langue_source":"fr|ar|en","fr":{"nom":"","description":""},"ar":{"nom":"","description":""},"en":{"nom":"","description":""},"remarques":[]}';
-        [$code, $data] = self::http(
-            'POST',
-            'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modele) . ':generateContent',
-            ['x-goog-api-key: ' . self::cleGemini()],
-            [
-                'systemInstruction' => ['parts' => [['text' => $consigne]]],
-                'contents' => [['role' => 'user', 'parts' => [['text' => $contenu]]]],
-                'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => 0.2],
-            ]
-        );
+        $corps = [
+            'systemInstruction' => ['parts' => [['text' => $consigne]]],
+            'contents' => [['role' => 'user', 'parts' => [['text' => $contenu]]]],
+            'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => 0.2],
+        ];
+        @set_time_limit(180);
+        $principal = defined('GEMINI_MODEL') && GEMINI_MODEL !== '' ? (string) GEMINI_MODEL : 'gemini-flash-latest';
+        $modeles = array_values(array_unique(array_merge([$principal], self::MODELES_SECOURS)));
+        $lents = 0;
+        foreach ($modeles as $i => $modele) {
+            $essai = $corps;
+            if (str_contains($modele, '2.5-flash')) {
+                $essai['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];   // réponse plus rapide
+            }
+            [$code, $data] = self::http(
+                'POST',
+                'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modele) . ':generateContent',
+                ['x-goog-api-key: ' . self::cleGemini()],
+                $essai
+            );
+            $tropLent = $code === 0 && stripos((string) self::$erreurCurl, 'timed out') !== false;
+            if ($tropLent && $lents++ === 0) {
+                error_log('Traduction IA — ' . $modele . ' trop lent, essai du modèle suivant');
+                continue;
+            }
+            if (!in_array($code, [404, 429, 500, 503], true)) {
+                break;   // succès, ou erreur qui ne dépend pas du modèle (clé refusée, pas d'Internet…)
+            }
+            error_log('Traduction IA — ' . $modele . ' indisponible (HTTP ' . $code . '), essai du modèle suivant');
+            if ($i < count($modeles) - 1) {
+                usleep(400000);
+            }
+        }
         if ($code !== 200) {
-            error_log('Traduction IA — Gemini HTTP ' . $code . ' : ' . mb_substr((string) ($data['error']['message'] ?? ''), 0, 300));
+            $msg = (string) ($data['error']['message'] ?? '');
+            error_log('Traduction IA — Gemini HTTP ' . $code . ' : ' . mb_substr($msg, 0, 300));
             throw new TraductionException(match (true) {
-                $code === 400 && stripos((string) ($data['error']['message'] ?? ''), 'API key') !== false,
-                $code === 401, $code === 403 => 'Clé Gemini refusée : vérifiez GEMINI_API_KEY (config/ai_config.php).',
-                $code === 404 => 'Modèle Gemini introuvable : vérifiez GEMINI_MODEL (config/ai_config.php).',
+                $code === 0 && stripos((string) self::$erreurCurl, 'timed out') !== false
+                    => 'Gemini met trop de temps à répondre (serveurs chargés ou connexion lente) : réessayez dans un instant.',
+                $code === 0 => 'Impossible de joindre Gemini : ' . (self::$erreurCurl ?: 'pas de réponse') . '.',
+                stripos($msg, 'API key') !== false || $code === 401 || $code === 403
+                    => 'Clé Gemini refusée : vérifiez GEMINI_API_KEY (config/ai_config.php).',
+                $code === 404 => 'Modèle Gemini introuvable : mettez GEMINI_MODEL = \'gemini-2.5-flash\' (config/ai_config.php).',
                 $code === 429 => 'Quota Gemini atteint : réessayez dans une minute.',
-                $code === 0 => 'Impossible de joindre Gemini (connexion Internet ou certificat SSL du serveur).',
-                default => 'Le service IA a renvoyé une erreur. Réessayez plus tard.',
+                $code === 500 || $code === 503 => 'Les serveurs Gemini sont surchargés en ce moment : réessayez dans une minute.',
+                default => 'Gemini a refusé la demande (erreur ' . $code . ')' . ($msg !== '' ? ' : ' . mb_substr($msg, 0, 160) : '.'),
             });
         }
         $texte = (string) ($data['candidates'][0]['content']['parts'][0]['text'] ?? '');
@@ -299,13 +328,16 @@ TXT;
         return json_decode((string) $texte, true);
     }
 
+    private static ?string $erreurCurl = null;
+
     /** Appel HTTP JSON avec cURL. @return array [code HTTP (0 = pas de réponse), réponse décodée] */
     private static function http(string $methode, string $url, array $entetes = [], ?array $corps = null): array
     {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_TIMEOUT        => 45,
+            CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_HTTPHEADER     => array_merge(['Accept: application/json'], $corps !== null ? ['Content-Type: application/json'] : [], $entetes),
         ]);
         if ($methode === 'POST') {
@@ -314,8 +346,10 @@ TXT;
         }
         $reponse = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        self::$erreurCurl = null;
         if ($reponse === false) {
-            error_log('Traduction IA — cURL : ' . curl_error($ch));
+            self::$erreurCurl = curl_error($ch);
+            error_log('Traduction IA — cURL : ' . self::$erreurCurl);
         }
         curl_close($ch);
         $data = is_string($reponse) ? json_decode($reponse, true) : null;
