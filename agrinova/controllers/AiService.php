@@ -6,9 +6,19 @@
  *   2. bouton « Analyser avec l'IA » du Back Office : résumé, sentiment, priorité suggérée, brouillon de réponse.
  *
  * L'appel à l'IA se fait côté serveur (cURL) : la clé d'API n'est JAMAIS envoyée au navigateur.
- * Si aucune clé n'est configurée, un mode « local » (mots-clés) prend le relais pour l'analyse,
- * et le service gratuit MyMemory assure la traduction.
+ * Fournisseur d'IA :
+ *   - Google Gemini, avec la MÊME clé que le diagnostic (M3) et la traduction des produits (M2) :
+ *     GEMINI_API_KEY dans config/ai_config.php ;
+ *   - ou Anthropic / OpenAI avec une clé propre au M5 dans config/ai.php (prioritaire si elle est remplie).
+ * Si aucune clé n'est configurée, ou si l'IA ne répond pas, un mode « local » (mots-clés) prend le relais
+ * pour l'analyse, et le service gratuit MyMemory assure la traduction.
  */
+// Clé Gemini commune à tout le site (chargée AVANT config/ai.php pour éviter les constantes en double)
+if (is_file(__DIR__ . '/../config/ai_config.php')) {
+    require_once __DIR__ . '/../config/ai_config.php';
+} else {
+    require_once __DIR__ . '/../config/ai_config.example.php';
+}
 if (is_file(__DIR__ . '/../config/ai.php')) {
     require_once __DIR__ . '/../config/ai.php';
 } else {
@@ -23,10 +33,42 @@ class AiService
     // OUTILS
     // ==============================================================
 
-    /** Vrai si une vraie clé d'API est configurée. */
+    /** Modèles Gemini essayés si le modèle principal est surchargé (503), indisponible ou trop lent. */
+    private const MODELES_GEMINI_SECOURS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+
+    /** Vrai si une vraie IA est utilisable (Gemini, ou clé Anthropic / OpenAI propre au M5). */
     public static function isConfigured(): bool
     {
-        return AI_ENABLED === true && AI_API_KEY !== '' && AI_API_KEY !== 'COLLEZ_VOTRE_CLE_ICI' && function_exists('curl_init');
+        return self::cleM5() || self::cleGemini() !== '';
+    }
+
+    /** Nom du fournisseur affiché dans le Back Office. */
+    public static function fournisseur(): string
+    {
+        if (self::cleM5()) {
+            return AI_PROVIDER === 'openai' ? 'OpenAI' : 'Anthropic Claude';
+        }
+        return self::cleGemini() !== '' ? 'Google Gemini' : 'mode démo';
+    }
+
+    /** Clé Anthropic / OpenAI propre au M5 (config/ai.php) : prioritaire si elle est remplie. */
+    private static function cleM5(): bool
+    {
+        return function_exists('curl_init') && defined('AI_API_KEY') && AI_API_KEY !== '' && AI_API_KEY !== 'COLLEZ_VOTRE_CLE_ICI'
+            && in_array(AI_PROVIDER, ['anthropic', 'openai'], true);
+    }
+
+    /** Clé Gemini commune (config/ai_config.php ou variable d'environnement), vide si absente ou si cURL manque. */
+    private static function cleGemini(): string
+    {
+        if (!function_exists('curl_init')) {
+            return '';
+        }
+        $env = getenv('GEMINI_API_KEY');
+        if ($env !== false && $env !== '') {
+            return $env;
+        }
+        return defined('GEMINI_API_KEY') ? trim((string) GEMINI_API_KEY) : '';
     }
 
     /** Détecte la langue d'un texte : « ar » si les lettres arabes dominent, sinon « fr ». */
@@ -61,10 +103,10 @@ class AiService
                 && trim($data['sujet']) !== '' && trim($data['description']) !== '') {
                 return ['sujet' => trim($data['sujet']), 'description' => trim($data['description']), 'mode' => 'ia'];
             }
-            return null;
+            // L'IA n'a pas répondu : on se rabat sur MyMemory plutôt que d'afficher une erreur
         }
 
-        // Mode démo : service gratuit MyMemory
+        // Mode démo (ou secours) : service gratuit MyMemory
         $s = self::myMemory($sujet, $source, $cible);
         $d = self::myMemory($description, $source, $cible);
         return ($s !== null && $d !== null) ? ['sujet' => $s, 'description' => $d, 'mode' => 'mymemory'] : null;
@@ -194,6 +236,9 @@ class AiService
 
     private static function complete(string $system, string $user, int $maxTokens): ?string
     {
+        if (!self::cleM5()) {
+            return self::completeGemini($system, $user);
+        }
         if (AI_PROVIDER === 'openai') {
             $url = 'https://api.openai.com/v1/chat/completions';
             $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . AI_API_KEY];
@@ -238,6 +283,57 @@ class AiService
             ? ($json['choices'][0]['message']['content'] ?? null)
             : ($json['content'][0]['text'] ?? null);
         return is_string($text) ? $text : null;
+    }
+
+    /** Appel à Google Gemini, avec modèles de secours si le modèle principal est surchargé ou trop lent. */
+    private static function completeGemini(string $system, string $user): ?string
+    {
+        $cle = self::cleGemini();
+        if ($cle === '') {
+            return null;
+        }
+        @set_time_limit(180);
+        $corps = [
+            'systemInstruction' => ['parts' => [['text' => $system]]],
+            'contents' => [['role' => 'user', 'parts' => [['text' => $user]]]],
+            'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => 0.3],
+        ];
+        $principal = defined('GEMINI_MODEL') && GEMINI_MODEL !== '' ? (string) GEMINI_MODEL : 'gemini-flash-latest';
+        $modeles = array_values(array_unique(array_merge([$principal], self::MODELES_GEMINI_SECOURS)));
+        $lents = 0;
+        foreach ($modeles as $modele) {
+            $essai = $corps;
+            if (str_contains($modele, '2.5-flash')) {
+                $essai['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];   // réponse plus rapide
+            }
+            $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modele) . ':generateContent');
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'x-goog-api-key: ' . $cle],
+                CURLOPT_POSTFIELDS     => json_encode($essai, JSON_UNESCAPED_UNICODE),
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 45,
+                CURLOPT_CONNECTTIMEOUT => 10,
+            ]);
+            $body = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $erreur = $body === false ? curl_error($ch) : '';
+            curl_close($ch);
+            if ($code === 200 && is_string($body)) {
+                $json = json_decode($body, true);
+                $text = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
+                return is_string($text) ? $text : null;
+            }
+            error_log('M5 IA — Gemini ' . $modele . ' : HTTP ' . $code . ($erreur !== '' ? ' (' . $erreur . ')' : ''));
+            if ($body === false && stripos($erreur, 'timed out') !== false && $lents++ === 0) {
+                continue;   // trop lent : un seul essai de plus
+            }
+            if (!in_array($code, [404, 429, 500, 503], true)) {
+                return null;   // clé refusée, pas d'Internet… : inutile d'essayer un autre modèle
+            }
+            usleep(400000);
+        }
+        return null;
     }
 
     /** Extrait l'objet JSON d'une réponse de l'IA (même entourée de ```json ... ```). */
