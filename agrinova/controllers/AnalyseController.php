@@ -2,9 +2,11 @@
 /**
  * controllers/AnalyseController.php
  * Module 3 – Diagnostic IA : l'agriculteur envoie la photo d'une feuille,
- * le serveur l'analyse (couleurs des pixels) et propose la maladie la plus probable.
+ * le serveur l'analyse et propose la maladie la plus probable.
  *
- * Prototype « analyse d'image » : chaque pixel de la feuille est classé
+ * 1) IA de vision (Google Gemini, VisionIAService) : l'IA regarde la photo et choisit la maladie
+ *    parmi celles du catalogue pour la culture choisie ; le serveur vérifie sa réponse.
+ * 2) Mode hors ligne (pas de clé, pas d'Internet…) : analyse des couleurs avec GD, chaque pixel de la feuille est classé
  * (vert = sain, jaune, brun, blanc, noir = symptômes). La couleur dominante des symptômes
  * est comparée aux maladies connues pour la culture choisie.
  * Le résultat est indicatif et ne remplace pas l'avis d'un agronome.
@@ -12,6 +14,7 @@
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/MaladieController.php';
 require_once __DIR__ . '/../models/AnalyseModel.php';
+require_once __DIR__ . '/VisionIAService.php';
 
 class AnalyseController
 {
@@ -193,7 +196,11 @@ class AnalyseController
             return [['image' => 'Aucune feuille détectée : photographiez une seule feuille, en gros plan, sur un fond uni.'], 0];
         }
 
-        $diag = $this->diagnostiquer($culture, $mesures);
+        $diag = $this->diagnostic($culture, $chemin, $mesures);
+        if ($diag === false) {
+            @unlink($chemin);
+            return [['image' => 'L’IA ne reconnaît pas une feuille de plante sur cette photo : photographiez une seule feuille, en gros plan.'], 0];
+        }
         $this->db->prepare(
             'INSERT INTO analyse (id_maladie, id_agriculteur, culture, image, date_analyse, confiance, taux_atteinte, statut)
              VALUES (:maladie, :agriculteur, :culture, :image, :date, :confiance, :taux, \'terminee\')'
@@ -204,9 +211,104 @@ class AnalyseController
             'image'       => $nomFichier,
             'date'        => date('Y-m-d H:i:s'),
             'confiance'   => $diag['confiance'],
-            'taux'        => $mesures['atteinte'],
+            'taux'        => $diag['atteinte'],
         ]);
-        return [[], (int) $this->db->lastInsertId()];
+        $newId = (int) $this->db->lastInsertId();
+        self::memoriserSource($newId, $diag);
+        return [[], $newId];
+    }
+
+    /**
+     * Diagnostic complet : d'abord l'IA de vision (Gemini), sinon l'analyse des couleurs (mode hors ligne).
+     * @return array|false ['id_maladie', 'confiance', 'atteinte', 'source' => ia|couleurs, 'explication']
+     *                     false si l'IA affirme que la photo ne montre pas une feuille
+     */
+    public function diagnostic(string $culture, string $chemin, array $mesures): array|false
+    {
+        $ia = $this->diagnosticIA($culture, $chemin, $mesures);
+        if ($ia !== null) {
+            return $ia;
+        }
+        $diag = $this->diagnostiquer($culture, $mesures);
+        return $diag + ['atteinte' => $mesures['atteinte'], 'source' => 'couleurs', 'explication' => ''];
+    }
+
+    /**
+     * Diagnostic par l'IA de vision seulement.
+     * @return array|false|null résultat ; false = « ce n'est pas une feuille » ; null = IA indisponible
+     */
+    private function diagnosticIA(string $culture, string $chemin, array $mesures): array|false|null
+    {
+        $stmt = $this->db->prepare('SELECT id_maladie, nom, symptomes FROM maladie WHERE culture = :culture ORDER BY nom');
+        $stmt->execute(['culture' => $culture]);
+        $ia = (new VisionIAService())->analyser($chemin, $culture, $stmt->fetchAll());
+        if ($ia === null) {
+            return null;
+        }
+        if (!$ia['feuille']) {
+            return false;
+        }
+        // Pourcentage atteint : estimation de l'IA si elle en donne une, sinon la mesure des pixels.
+        // On le garde cohérent avec le verdict (feuille saine = moins de SEUIL_SAINE %).
+        $atteinte = $ia['atteinte'] ?? $mesures['atteinte'];
+        $atteinte = $ia['saine'] ? min($atteinte, AnalyseModel::SEUIL_SAINE - 0.1) : max($atteinte, (float) AnalyseModel::SEUIL_SAINE);
+        return [
+            'id_maladie' => $ia['id_maladie'],
+            'confiance' => $ia['confiance'],
+            'atteinte' => round($atteinte, 2),
+            'source' => 'ia',
+            'explication' => $ia['explication'],
+        ];
+    }
+
+    /**
+     * Bouton « Analyser avec l'IA » : relance l'IA de vision sur la photo d'une analyse existante
+     * (par exemple une analyse faite en mode hors ligne). Pas de repli : si l'IA ne répond pas, on le dit.
+     * @param int|null $agriculteurId propriétaire exigé (Front Office) ; null = administrateur (Back Office)
+     */
+    public function analyserAvecIA(int $id, array $post, ?int $agriculteurId): array
+    {
+        if (!AuthController::verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        $a = $agriculteurId !== null ? $this->findForOwner($id, $agriculteurId) : $this->find($id);
+        if ($a === null) {
+            return ['global' => 'Analyse introuvable.'];
+        }
+        if (($pb = VisionIAService::probleme()) !== null) {
+            return ['global' => $pb];
+        }
+        $chemin = self::UPLOAD_DIR . basename($a->getImage());
+        $mesures = self::analyserImage($chemin);
+        if ($mesures === null) {
+            return ['global' => 'La photo n’a pas pu être relue : faites une nouvelle analyse.'];
+        }
+        $diag = $this->diagnosticIA($a->getCulture(), $chemin, $mesures);
+        if ($diag === null) {
+            return ['global' => VisionIAService::$derniereErreur ?? 'L’IA n’a pas répondu (connexion Internet, quota ou clé). Réessayez dans un instant.'];
+        }
+        if ($diag === false) {
+            return ['global' => 'L’IA ne reconnaît pas une feuille de plante sur cette photo.'];
+        }
+        $this->db->prepare(
+            'UPDATE analyse SET id_maladie = :maladie, confiance = :confiance, taux_atteinte = :taux WHERE id_analyse = :id'
+        )->execute(['maladie' => $diag['id_maladie'], 'confiance' => $diag['confiance'], 'taux' => $diag['atteinte'], 'id' => $id]);
+        self::memoriserSource($id, $diag);
+        return [];
+    }
+
+    /** Garde en session la méthode utilisée et l'explication de l'IA (affichées sur la page de résultat). */
+    private static function memoriserSource(int $id, array $diag): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['diag_ia'][$id] = ['source' => $diag['source'], 'explication' => $diag['explication']];
+        }
+    }
+
+    /** @return array|null ['source' => ia|couleurs, 'explication' => string] pour l'affichage */
+    public static function sourceDiagnostic(int $id): ?array
+    {
+        return $_SESSION['diag_ia'][$id] ?? null;
     }
 
     /**
@@ -344,6 +446,90 @@ class AnalyseController
             return 'brun';
         }
         return 'autre';
+    }
+
+    // ==============================================================
+    // MODIFICATION (UPDATE)
+    // ==============================================================
+
+    /** Maladies connues pour une culture (liste du formulaire de correction). */
+    public function maladiesDeCulture(string $culture): array
+    {
+        $stmt = $this->db->prepare('SELECT id_maladie, nom FROM maladie WHERE culture = :culture ORDER BY nom');
+        $stmt->execute(['culture' => $culture]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * FRONT OFFICE : l'agriculteur s'est trompé de culture.
+     * On change la culture puis le serveur REFAIT le diagnostic sur la même photo.
+     * @return array erreurs par champ (vide = succès)
+     */
+    public function changerCulture(int $id, array $post, int $agriculteurId): array
+    {
+        if (!AuthController::verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        $a = $this->findForOwner($id, $agriculteurId);   // règle métier : uniquement SA propre analyse
+        if ($a === null) {
+            return ['global' => 'Analyse introuvable.'];
+        }
+        $culture = trim((string) ($post['culture'] ?? ''));
+        if (!in_array($culture, $this->maladies->cultures(), true)) {
+            return ['culture' => 'Choisissez la culture dans la liste.'];
+        }
+        if ($culture === $a->getCulture()) {
+            return ['culture' => 'Choisissez une culture différente de la culture actuelle.'];
+        }
+        $mesures = self::analyserImage(self::UPLOAD_DIR . basename($a->getImage()));
+        if ($mesures === null) {
+            return ['global' => 'La photo n’a pas pu être relue : faites une nouvelle analyse.'];
+        }
+        $diag = $this->diagnostic($culture, self::UPLOAD_DIR . basename($a->getImage()), $mesures);
+        if ($diag === false) {
+            return ['global' => 'L’IA ne reconnaît pas une feuille sur cette photo : faites une nouvelle analyse.'];
+        }
+        $this->db->prepare(
+            'UPDATE analyse SET culture = :culture, id_maladie = :maladie, confiance = :confiance, taux_atteinte = :taux
+             WHERE id_analyse = :id'
+        )->execute([
+            'culture' => $culture, 'maladie' => $diag['id_maladie'], 'confiance' => $diag['confiance'],
+            'taux' => $diag['atteinte'], 'id' => $id,
+        ]);
+        self::memoriserSource($id, $diag);
+        return [];
+    }
+
+    /**
+     * BACK OFFICE : l'administrateur (l'expert) corrige le diagnostic d'une analyse douteuse.
+     * La maladie choisie doit appartenir à la culture de l'analyse (règle métier).
+     * Le résultat validé par l'expert a une confiance de 100 %.
+     */
+    public function corriger(int $id, array $post): array
+    {
+        if (!AuthController::verifyCsrfToken($post['csrf_token'] ?? null)) {
+            return ['global' => 'Jeton de sécurité invalide. Rechargez la page et réessayez.'];
+        }
+        $a = $this->find($id);
+        if ($a === null) {
+            return ['global' => 'Analyse introuvable.'];
+        }
+        $idMaladie = (int) ($post['id_maladie'] ?? 0);
+        if ($idMaladie <= 0) {
+            return ['id_maladie' => 'Choisissez la bonne maladie.'];
+        }
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM maladie WHERE id_maladie = :id AND culture = :culture');
+        $stmt->execute(['id' => $idMaladie, 'culture' => $a->getCulture()]);
+        if ((int) $stmt->fetchColumn() === 0) {
+            return ['id_maladie' => 'Cette maladie ne concerne pas la culture « ' . $a->getCulture() . ' ».'];
+        }
+        if ($idMaladie === $a->getIdMaladie() && (float) $a->getConfiance() >= 100) {
+            return ['id_maladie' => 'Ce diagnostic est déjà validé.'];
+        }
+        $this->db->prepare('UPDATE analyse SET id_maladie = :maladie, confiance = 100 WHERE id_analyse = :id')
+            ->execute(['maladie' => $idMaladie, 'id' => $id]);
+        unset($_SESSION['diag_ia'][$id]);
+        return [];
     }
 
     // ==============================================================

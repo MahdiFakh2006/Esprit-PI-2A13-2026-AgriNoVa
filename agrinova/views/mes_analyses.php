@@ -36,7 +36,7 @@ ob_start();
                     <td><?= e(number_format((float) $a->getTauxAtteinte(), 1, ',', ' ')) ?> %</td>
                     <td><?= e(number_format((float) $a->getConfiance(), 0)) ?> %</td>
                     <td class="actions">
-                        <a class="btn btn-small" href="index.php?action=analyse_resultat&amp;id=<?= (int) $a->getId() ?>">Voir</a>
+                        <a class="btn btn-small" href="index.php?action=analyse_resultat&amp;id=<?= (int) $a->getId() ?>">Voir / modifier</a>
                         <form method="post" action="index.php?action=analyse_supprimer" class="inline" data-confirm="Supprimer cette analyse ?">
                             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                             <input type="hidden" name="id" value="<?= (int) $a->getId() ?>">

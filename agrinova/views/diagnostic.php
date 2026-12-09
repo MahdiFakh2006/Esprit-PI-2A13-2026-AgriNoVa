@@ -16,7 +16,7 @@ ob_start();
         <h2>Nouvelle analyse</h2>
         <?php if (!empty($errors['global'])): ?><div class="alert alert-error"><?= e($errors['global']) ?></div><?php endif; ?>
 
-        <form method="post" action="index.php?action=diagnostic" enctype="multipart/form-data" class="js-validate" novalidate id="diag-form">
+        <form method="post" action="index.php?action=diagnostic" enctype="multipart/form-data" class="js-validate js-ia-form" novalidate id="diag-form">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
 
             <div class="field">
@@ -42,7 +42,11 @@ ob_start();
             </div>
 
             <p class="diag-note">Le résultat est indicatif et ne remplace pas l’avis d’un agronome. Limite : <?= (int) AnalyseController::MAX_PAR_JOUR ?> analyses par jour.</p>
-            <button type="submit" class="btn btn-dark btn-block">Analyser la photo</button>
+            <?php $problemeIA = VisionIAService::probleme(); ?>
+            <p class="diag-ia-etat <?= $problemeIA ? 'off' : 'on' ?>">
+                <?= $problemeIA ? '⚠ IA non disponible : l’analyse des couleurs sera utilisée.' : '● IA de vision prête (Google Gemini)' ?>
+            </p>
+            <button type="submit" class="btn btn-dark btn-block btn-ia">🤖 Analyser avec l’IA</button>
         </form>
         <p class="diag-propose">Une maladie absente du catalogue ? <a href="index.php?action=demande_maladie_new">Proposez-la</a> · <a href="index.php?action=mes_demandes_maladie">Mes demandes</a></p>
     </section>
@@ -130,6 +134,7 @@ ob_start();
 </section>
 
 <script src="<?= asset('assets/js/diagnostic.js') ?>" defer></script>
+<script src="<?= asset('assets/js/ia-bouton.js') ?>" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

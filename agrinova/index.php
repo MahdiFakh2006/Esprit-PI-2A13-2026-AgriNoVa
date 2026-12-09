@@ -505,6 +505,7 @@ switch ($action) {
             exit;
         }
         $maladie = $analyse->getIdMaladie() ? $maladieController->find($analyse->getIdMaladie()) : null;
+        $cultures = $maladieController->cultures();
         require __DIR__ . '/views/resultat_analyse.php';
         break;
 
@@ -569,6 +570,28 @@ switch ($action) {
         $analyses = $analyseController->mesAnalyses(AuthController::currentUserId());
         require __DIR__ . '/views/mes_analyses.php';
         break;
+
+    // Bouton « Analyser avec l'IA » (Front Office) : relance l'IA de vision sur la photo
+    case 'analyse_ia':
+        AuthController::requireRole('agriculteur');
+        $idAnalyse = (int) ($_POST['id'] ?? 0);
+        if ($isPost) {
+            $errors = $analyseController->analyserAvecIA($idAnalyse, $_POST, AuthController::currentUserId());
+            AuthController::flash($errors ? 'error' : 'success', $errors ? (string) reset($errors) : 'Analyse par l’IA terminée.');
+        }
+        header('Location: index.php?action=analyse_resultat&id=' . $idAnalyse);
+        exit;
+
+    // UPDATE (Front Office) : changer la culture → le serveur refait le diagnostic sur la même photo
+    case 'analyse_culture':
+        AuthController::requireRole('agriculteur');
+        $idAnalyse = (int) ($_POST['id'] ?? 0);
+        if ($isPost) {
+            $errors = $analyseController->changerCulture($idAnalyse, $_POST, AuthController::currentUserId());
+            AuthController::flash($errors ? 'error' : 'success', $errors ? (string) reset($errors) : 'Culture modifiée : le diagnostic a été refait.');
+        }
+        header('Location: index.php?action=analyse_resultat&id=' . $idAnalyse);
+        exit;
 
     case 'analyse_supprimer':
         AuthController::requireRole('agriculteur');
@@ -711,8 +734,35 @@ switch ($action) {
         $cultures = $maladieController->cultures();
         $detail = isset($_GET['voir']) ? $analyseController->find((int) $_GET['voir']) : ($result['analyses'][0] ?? null);
         $maladieDetail = ($detail && $detail->getIdMaladie()) ? $maladieController->find($detail->getIdMaladie()) : null;
+        $maladiesCulture = $detail ? $analyseController->maladiesDeCulture($detail->getCulture()) : [];
         require __DIR__ . '/views/admin_analyses.php';
         break;
+
+    // Bouton « Analyser avec l'IA » (Back Office)
+    case 'admin_analyse_ia':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idAnalyse = (int) ($_POST['id'] ?? 0);
+        $errors = $analyseController->analyserAvecIA($idAnalyse, $_POST, null);
+        AuthController::flash($errors ? 'error' : 'success', $errors ? (string) reset($errors) : 'Analyse par l’IA terminée.');
+        header('Location: index.php?action=admin_analyses&voir=' . $idAnalyse);
+        exit;
+
+    // UPDATE (Back Office) : l'expert corrige le diagnostic d'une analyse
+    case 'admin_analyse_corriger':
+        AuthController::requireRole('admin');
+        if (!$isPost) {
+            http_response_code(405);
+            exit('Méthode non autorisée.');
+        }
+        $idAnalyse = (int) ($_POST['id'] ?? 0);
+        $errors = $analyseController->corriger($idAnalyse, $_POST);
+        AuthController::flash($errors ? 'error' : 'success', $errors ? (string) reset($errors) : 'Diagnostic corrigé et validé par l’expert.');
+        header('Location: index.php?action=admin_analyses&voir=' . $idAnalyse);
+        exit;
 
     case 'admin_analyse_delete':
         AuthController::requireRole('admin');

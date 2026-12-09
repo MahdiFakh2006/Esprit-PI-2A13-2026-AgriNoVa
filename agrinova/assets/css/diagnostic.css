@@ -167,3 +167,25 @@
 .sm-circulation li > span:not(.sm-grav) { color: rgba(234, 242, 238, .75); font-size: .88rem; margin-left: .3em; }
 .sm-circulation li .sm-grav { margin-left: .5em; }
 @media (max-width: 760px) { .sm-circulation { grid-template-columns: 1fr; } }
+
+/* Modification d'une analyse : culture (Front Office) et correction de l'expert (Back Office) */
+.diag-edit { margin: 1.2em 0 .6em; padding: .9em 1em; border: 1px dashed var(--line, #d9e2dc); border-radius: 10px; }
+.diag-edit .field { margin-bottom: .6em; }
+.diag-edit label, .an-edit label { font-size: .85rem; font-weight: 600; }
+.an-edit { margin: 0 0 1em; }
+.an-edit .field { margin-bottom: .5em; }
+
+/* Explication de l'IA de vision (page de résultat) */
+.diag-ia { margin: 1em 0; padding: .8em 1em; border-radius: 10px; background: var(--mint-soft, #e8f5ee); color: var(--deep, #0f3d2e); font-size: .9rem; }
+.diag-ia b { display: block; margin-bottom: .25em; }
+.diag-ia p { margin: 0; }
+
+/* Bouton « Analyser avec l'IA » */
+.btn-ia.is-loading { opacity: .75; cursor: progress; }
+.btn-ia.is-loading::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-right: .5em; vertical-align: -.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ia-tourne .7s linear infinite; }
+@keyframes ia-tourne { to { transform: rotate(360deg); } }
+.diag-ia-etat { margin: .2em 0 .7em; font-size: .82rem; font-weight: 600; }
+.diag-ia-etat.on { color: var(--green, #1f7a4d); }
+.diag-ia-etat.off { color: #a15c00; }
+.diag-ia-form { margin: .2em 0 1em; }
