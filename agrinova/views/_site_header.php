@@ -70,6 +70,14 @@ foreach (array_slice(preg_split('/\s+/', trim($siteNom)) ?: [], 0, 2) as $mot) {
                         <?php if ($nbPanier > 0): ?><span class="site-badge"><?= e($nbPanier) ?></span><?php endif; ?>
                     </a>
                 <?php endif; ?>
+                <?php if (in_array($siteRole, ['agriculteur', 'vendeur', 'parrain'], true)): $nbMessages = NotificationController::unreadConversationCount(AuthController::currentUserId()); ?>
+                    <a class="site-icon <?= in_array($siteAction, ['mes_reclamations', 'reclamation_detail', 'reclamation_new', 'reclamation_edit'], true) ? 'current' : '' ?>"
+                       href="index.php?action=mes_reclamations" title="Messagerie — mes conversations avec le support"
+                       aria-label="Messagerie, <?= e($nbMessages) ?> conversation(s) avec une nouvelle réponse">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
+                        <?php if ($nbMessages > 0): ?><span class="site-badge"><?= e($nbMessages) ?></span><?php endif; ?>
+                    </a>
+                <?php endif; ?>
                 <?php $notifNbHeader = NotificationController::unreadCount(AuthController::currentUserId()); ?>
                 <a class="site-icon notif-bell" href="index.php?action=notifications" aria-label="Notifications, <?= e($notifNbHeader) ?> non lue(s)" title="Notifications">
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>

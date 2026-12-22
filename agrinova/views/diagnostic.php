@@ -10,6 +10,8 @@ ob_start();
 
 <p class="fo-crumb"><a href="index.php?action=dashboard">Accueil</a> / Diagnostic IA</p>
 <h1 class="fo-title diag-title">Diagnostic de vos cultures</h1>
+<p class="diag-sous-titre">Photographiez une feuille : l’IA de vision repère la maladie probable et vous propose un traitement.</p>
+<?php $etapeCourante = 1; require __DIR__ . '/_diag_etapes.php'; ?>
 
 <div class="diag-grid">
     <section class="panel diag-new">
@@ -19,8 +21,15 @@ ob_start();
         <form method="post" action="index.php?action=diagnostic" enctype="multipart/form-data" class="js-validate js-ia-form" novalidate id="diag-form">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
 
-            <div class="field">
-                <label for="culture">Culture</label>
+            <div class="field diag-field-culture">
+                <label for="culture"><span class="diag-num">1</span> Quelle culture ?</label>
+                <div class="diag-chips" role="group" aria-label="Choisir la culture" data-culture-chips hidden>
+                    <?php foreach ($cultures as $c): ?>
+                        <button type="button" class="diag-chip<?= ($old['culture'] ?? '') === $c ? ' is-on' : '' ?>" data-culture-chip="<?= e($c) ?>" aria-pressed="<?= ($old['culture'] ?? '') === $c ? 'true' : 'false' ?>">
+                            <span aria-hidden="true"><?= e(diagEmojiCulture($c)) ?></span><?= e($c) ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
                 <select id="culture" name="culture" class="<?= invalid($errors, 'culture') ?>" data-rules="required">
                     <option value="">— Choisir —</option>
                     <?php foreach ($cultures as $c): ?>
@@ -31,14 +40,25 @@ ob_start();
             </div>
 
             <div class="field">
-                <span class="diag-label">Photo de la feuille</span>
-                <label for="image" class="diag-drop">
-                    <span class="diag-drop-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
-                    <b>Choisissez une photo de la feuille</b>
-                    <small>JPG ou PNG · 5 Mo maximum · feuille bien éclairée, en gros plan</small>
+                <span class="diag-label"><span class="diag-num">2</span> Photo de la feuille</span>
+                <label for="image" class="diag-drop" data-drop>
+                    <span class="diag-drop-vide">
+                        <span class="diag-drop-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+                        <b>Glissez une photo ici ou cliquez pour choisir</b>
+                        <small>JPG ou PNG · 5 Mo maximum · une seule feuille, bien éclairée, en gros plan</small>
+                    </span>
+                    <span class="diag-drop-plein" hidden>
+                        <img alt="" data-drop-img>
+                        <span><b data-drop-nom></b><small>Photo prête · cliquez pour en choisir une autre</small></span>
+                    </span>
                     <input type="file" id="image" name="image" accept="image/jpeg,image/png" class="<?= invalid($errors, 'image') ?>" data-rules="required">
                 </label>
                 <?= fieldError($errors, 'image') ?>
+                <ul class="diag-conseils">
+                    <li>✓ Une seule feuille, qui remplit la photo</li>
+                    <li>✓ Lumière du jour, sans flash</li>
+                    <li>✓ Fond uni (main, papier, mur)</li>
+                </ul>
             </div>
 
             <p class="diag-note">Le résultat est indicatif et ne remplace pas l’avis d’un agronome. Limite : <?= (int) AnalyseController::MAX_PAR_JOUR ?> analyses par jour.</p>
@@ -46,7 +66,7 @@ ob_start();
             <p class="diag-ia-etat <?= $problemeIA ? 'off' : 'on' ?>">
                 <?= $problemeIA ? '⚠ IA non disponible : l’analyse des couleurs sera utilisée.' : '● IA de vision prête (Google Gemini)' ?>
             </p>
-            <button type="submit" class="btn btn-dark btn-block btn-ia">🤖 Analyser avec l’IA</button>
+            <button type="submit" class="btn btn-dark btn-block btn-ia"><span class="diag-num diag-num-clair">3</span> 🤖 Analyser avec l’IA</button>
         </form>
         <p class="diag-propose">Une maladie absente du catalogue ? <a href="index.php?action=demande_maladie_new">Proposez-la</a> · <a href="index.php?action=mes_demandes_maladie">Mes demandes</a></p>
     </section>
@@ -135,6 +155,7 @@ ob_start();
 
 <script src="<?= asset('assets/js/diagnostic.js') ?>" defer></script>
 <script src="<?= asset('assets/js/ia-bouton.js') ?>" defer></script>
+<script src="<?= asset('assets/js/diagnostic-etapes.js') ?>" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';
