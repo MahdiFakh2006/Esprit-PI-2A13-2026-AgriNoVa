@@ -133,6 +133,24 @@ class NotificationController
     }
 
     /** Identifiants des réclamations ayant au moins une notification non lue (point vert dans les listes). */
+    /** Nombre de conversations avec le support (réclamations) qui ont une nouveauté non lue : badge « Messagerie ». */
+    public static function unreadConversationCount(int $userId): int
+    {
+        if ($userId <= 0) {
+            return 0;
+        }
+        try {
+            $stmt = Database::getConnexion()->prepare(
+                'SELECT COUNT(DISTINCT id_reclamation) FROM notification
+                 WHERE id_destinataire = :u AND lu = 0 AND id_reclamation IS NOT NULL'
+            );
+            $stmt->execute([':u' => $userId]);
+            return (int) $stmt->fetchColumn();
+        } catch (Throwable $e) {
+            return 0;
+        }
+    }
+
     public function unreadReclamationIds(int $userId): array
     {
         try {

@@ -197,3 +197,23 @@ function statutPaiementLabel(string $statut): string
         'rembourse' => 'Remboursé',
     ][$statut] ?? ucfirst($statut);
 }
+
+/** M3 : petite icône (emoji) d'une culture, pour les boutons de choix du diagnostic. */
+if (!function_exists('diagEmojiCulture')) {
+    function diagEmojiCulture(string $culture): string
+    {
+        $c = mb_strtolower($culture);
+        return match (true) {
+            str_contains($c, 'olivier') || str_contains($c, 'olive') => '🫒',
+            str_contains($c, 'tomate') => '🍅',
+            str_contains($c, 'vigne') || str_contains($c, 'raisin') => '🍇',
+            str_contains($c, 'blé') || str_contains($c, 'ble') || str_contains($c, 'orge') || str_contains($c, 'céréale') => '🌾',
+            str_contains($c, 'agrume') || str_contains($c, 'orange') || str_contains($c, 'citron') => '🍊',
+            str_contains($c, 'pomme de terre') || str_contains($c, 'patate') => '🥔',
+            str_contains($c, 'palmier') || str_contains($c, 'datte') => '🌴',
+            str_contains($c, 'piment') || str_contains($c, 'poivron') => '🌶️',
+            str_contains($c, 'amande') => '🌰',
+            default => '🌱',
+        };
+    }
+}

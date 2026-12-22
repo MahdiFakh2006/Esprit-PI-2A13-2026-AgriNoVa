@@ -544,3 +544,11 @@ body.front .container { max-width: 1320px; padding-left: 32px; padding-right: 32
 
 /* M1 : lien « Mot de passe oublié ? » sous le champ mot de passe */
 .small-link { display: inline-block; margin-top: .45em; font-size: .85rem; }
+
+/* Icône active de l'en-tête (ex. Messagerie ouverte) */
+.site-icon.current { background: rgba(127, 232, 196, .16); border-color: rgba(127, 232, 196, .45); color: #fff; }
+
+/* Compteur de la cloche (aussi sur l'accueil, qui ne charge pas reclamations.css) : même pastille que le panier */
+.is-hidden { display: none !important; }
+.site-icon .notif-count { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px;
+  background: var(--mint); color: var(--night); font-size: 11px; font-weight: 800; line-height: 1; display: grid; place-items: center; text-decoration: none; }
