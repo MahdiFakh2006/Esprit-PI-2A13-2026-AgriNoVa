@@ -1,0 +1,141 @@
+/* =========================================================
+   AgriNoVa — pages de connexion et d'inscription, design V2 « Oliveraie »
+   (connexion, inscription, vérification de l'e-mail, mot de passe oublié).
+   Polices locales de style.css, aucune ressource externe (CSP).
+   ========================================================= */
+
+body.auth { background: var(--cream); }
+body.auth .container { padding-top: 1.2em; }
+
+.auth2 { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; min-height: min(860px, calc(100vh - 140px)); }
+
+/* ---------- Panneau illustré ---------- */
+.auth2-scene { position: relative; isolation: isolate; overflow: hidden; flex: 1 1 520px; min-width: 0; min-height: 620px; border-radius: 26px; background: #CFE0C4; display: flex; flex-direction: column; justify-content: flex-end; }
+.auth2-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1; }
+.auth2-tile { position: absolute; width: 56px; height: 56px; border-radius: 15px; background: rgba(255, 255, 255, .34); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); pointer-events: none; }
+.auth2-glass { position: absolute; left: 0; right: 0; bottom: 0; height: 74%; background: linear-gradient(180deg, rgba(11, 42, 28, 0) 0%, rgba(11, 42, 28, .6) 34%, rgba(8, 32, 21, .88) 100%); -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%); mask-image: linear-gradient(180deg, transparent 0%, #000 30%); pointer-events: none; }
+.auth2-scene-in { position: relative; z-index: 1; padding: 0 40px 36px; display: flex; flex-direction: column; gap: 20px; color: #fff; }
+.auth2-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(11, 42, 28, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(134, 227, 206, .28); font-size: .88rem; font-weight: 500; }
+.auth2-hl { margin: 0; font-family: "AgriNoVa Display", var(--font-title); font-size: clamp(2.3rem, 4.4vw, 3.9rem); font-weight: 700; line-height: 1; letter-spacing: -.04em; text-shadow: 0 2px 18px rgba(6, 24, 15, .45); }
+.auth2-line { display: block; overflow: hidden; padding-bottom: .06em; }
+.auth2-line > span { display: block; animation: auth2Up .95s cubic-bezier(.16, 1, .3, 1) both .2s; }
+.auth2-line + .auth2-line > span { animation-delay: .3s; }
+.auth2-mint { color: var(--mint); }
+.auth2-lead { margin: 0; max-width: 520px; font-size: 1rem; line-height: 1.6; color: rgba(255, 255, 255, .82); }
+.auth2-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.auth2-chips li { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 13px; border-radius: 999px; background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); font-size: .86rem; font-weight: 600; }
+.auth2-chips svg { color: var(--mint); flex: none; }
+.auth2-bloom { transform-origin: 590px 440px; animation: auth2Bloom 5.5s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+
+/* Étapes de l'inscription (sur le panneau) */
+.auth2-steps { display: flex; flex-direction: column; gap: 10px; max-width: 440px; margin: 0; padding: 0; list-style: none; }
+.auth2-steps li { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 16px; background: rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.auth2-steps li > span:last-child { display: flex; flex-direction: column; gap: 1px; }
+.auth2-steps b { font-size: .95rem; }
+.auth2-steps small { font-size: .82rem; color: rgba(255, 255, 255, .72); }
+.auth2-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .82rem; font-weight: 700; background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .8); }
+.auth2-steps .is-current { background: #fff; color: var(--ink); box-shadow: none; }
+.auth2-steps .is-current small { color: var(--text-2); }
+.auth2-steps .is-current .auth2-num { background: var(--deep); color: #fff; }
+.auth2-steps .is-done .auth2-num { background: var(--mint); color: var(--forest); }
+
+/* ---------- Colonne du formulaire ---------- */
+.auth2-main { flex: 1 1 460px; min-width: 0; max-width: 640px; margin: 0 auto; padding: 32px 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+.auth2-form-wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 20px; animation: auth2In .7s cubic-bezier(.22, 1, .36, 1) both .35s; }
+.auth2-wide { max-width: 540px; }
+.auth2-kicker { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--deep); }
+.auth2-title { margin: 0; font-family: "AgriNoVa Display", var(--font-title); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
+.auth2-sub { margin: 4px 0 0; font-size: 1rem; color: var(--text-2); }
+.auth2-form { display: flex; flex-direction: column; gap: 2px; }
+.auth2-form .field { margin-bottom: .8em; }
+.auth2-form .field label, .auth2-form .field legend { font-size: .9rem; margin-bottom: .4em; }
+.auth2-labelrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.auth2-labelrow a { font-size: .85rem; font-weight: 600; }
+
+.auth2-input-wrap { position: relative; }
+.auth2-ico { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #5B6B62; pointer-events: none; }
+.auth2-input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid #D7DED9; border-radius: 14px; background: #fff; font: inherit; font-size: 15px; color: var(--ink); box-shadow: 0 1px 2px rgba(11, 20, 16, .04); transition: border-color .15s, box-shadow .15s; }
+.auth2-input.has-ico { padding-left: 44px; }
+.auth2-input.has-eye { padding-right: 50px; }
+.auth2-input::placeholder { color: #7C8A82; }
+.auth2-input:focus { outline: none; border-color: var(--deep); box-shadow: 0 0 0 4px rgba(15, 81, 50, .13); }
+.auth2-eye { position: absolute; right: 5px; top: 5px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+.auth2-eye:hover { background: var(--mint-soft); color: var(--deep); }
+.auth2-eye[hidden] { display: none; }
+.auth2-eye .eye-off { display: none; }
+.auth2-eye[aria-pressed="true"] .eye-on { display: none; }
+.auth2-eye[aria-pressed="true"] .eye-off { display: block; }
+
+/* Téléphone avec indicatif +216 affiché (la valeur envoyée reste celle saisie) */
+.auth2-tel { display: flex; }
+.auth2-tel > span { flex: none; display: flex; align-items: center; padding: 0 12px; border: 1px solid #D7DED9; border-right: 0; border-radius: 14px 0 0 14px; background: #F0F4F1; font-size: .9rem; font-weight: 600; color: #33433A; }
+.auth2-tel .auth2-input { border-radius: 0 14px 14px 0; min-width: 0; }
+
+/* Code à 6 chiffres */
+.auth2-code { height: 64px; text-align: center; font-size: 1.7rem; font-weight: 700; letter-spacing: .55em; padding-left: .55em; font-variant-numeric: tabular-nums; }
+
+/* Force du mot de passe */
+.auth2-meter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.auth2-meter span { height: 5px; border-radius: 999px; background: #DCE5DE; transition: background .2s; }
+.auth2-meter[data-score="1"] span:nth-child(-n+1) { background: #B42318; }
+.auth2-meter[data-score="2"] span:nth-child(-n+2) { background: #B45309; }
+.auth2-meter[data-score="3"] span:nth-child(-n+3) { background: #2E7D4F; }
+.auth2-meter[data-score="4"] span { background: var(--deep); }
+.auth2-meter-label { display: block; margin-top: 4px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.auth2-meter-label:empty { display: none; }
+
+/* Choix du profil (radios, fonctionne sans JavaScript) */
+.auth2-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.auth2-role { position: relative; display: block !important; margin: 0 !important; cursor: pointer; font-weight: 400 !important; }
+.auth2-role input { position: absolute; opacity: 0; pointer-events: none; }
+.auth2-role-card { height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #DCE2DE; transition: background .15s, box-shadow .15s; }
+.auth2-role-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+.auth2-role-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #F0F4F1; color: #33433A; transition: background .15s, color .15s; }
+.auth2-role-check { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1.5px solid #B8C4BD; }
+.auth2-role-check svg { opacity: 0; }
+.auth2-role b { font-size: .98rem; }
+.auth2-role small { font-size: .8rem; line-height: 1.4; color: var(--text-2); }
+.auth2-role:hover .auth2-role-card { box-shadow: inset 0 0 0 1px #9FB3A7; }
+.auth2-role input:checked + .auth2-role-card { background: #E6F2EA; box-shadow: inset 0 0 0 2px var(--deep); }
+.auth2-role input:checked + .auth2-role-card .auth2-role-ico { background: var(--deep); color: var(--mint); }
+.auth2-role input:checked + .auth2-role-card .auth2-role-check { background: var(--deep); border-color: var(--deep); }
+.auth2-role input:checked + .auth2-role-card .auth2-role-check svg { opacity: 1; }
+.auth2-role input:focus-visible + .auth2-role-card { outline: 3px solid rgba(15, 81, 50, .35); outline-offset: 2px; }
+
+/* Bouton principal et liens */
+.auth2-cta { width: 100%; min-height: 54px; margin-top: 6px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #14603D, #0F5132); color: #fff; font: inherit; font-size: 1rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; box-shadow: 0 10px 22px -10px rgba(15, 81, 50, .7), inset 0 1px 0 rgba(255, 255, 255, .12); transition: filter .18s, transform .18s; }
+.auth2-cta:hover { filter: brightness(1.1); }
+.auth2-cta:active { transform: translateY(1px); }
+.auth2-note { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 16px; background: var(--forest); color: #E3EEE8; font-size: .86rem; line-height: 1.45; }
+.auth2-note svg { flex: none; color: var(--mint); margin-top: 1px; }
+.auth2-note b { color: #fff; }
+.auth2-switch { margin: 0; text-align: center; font-size: .93rem; color: var(--text-2); }
+.auth2-switch a { font-weight: 700; }
+.auth2-resend { margin: 0; text-align: center; font-size: .9rem; color: var(--text-2); }
+.auth2-resend .btn { min-height: 34px; margin-left: 4px; }
+.auth2-form-wrap .alert { margin: 0; }
+
+/* ---------- Animations ---------- */
+@keyframes auth2Up { from { transform: translateY(110%); } to { transform: none; } }
+@keyframes auth2In { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes auth2Bloom { from { opacity: .55; transform: scale(.92); } to { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .auth2-line > span, .auth2-form-wrap, .auth2-bloom { animation: none !important; } }
+
+/* ---------- Petits écrans : le panneau devient un bandeau ---------- */
+@media (max-width: 900px) {
+    body.auth .container { padding-left: 14px; padding-right: 14px; }
+    .auth2 { min-height: 0; }
+    .auth2-scene { flex-basis: 100%; min-height: 300px; }
+    .auth2-scene-in { padding: 0 22px 26px; gap: 14px; }
+    .auth2-scene .auth2-lead, .auth2-scene .auth2-steps, .auth2-tile { display: none; }
+    .auth2-hl { font-size: 2.1rem; }
+    .auth2-main { padding: 18px 4px 10px; }
+    .auth2-roles { grid-template-columns: 1fr; }
+    .auth2-role-card { position: relative; padding-right: 44px; }
+    .auth2-role-top { position: absolute; top: 14px; right: 14px; margin: 0; }
+    .auth2-role-ico { display: none; }
+    .auth2-form .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* Le message d'erreur remplace l'aide quand le champ est faux (le champ est maintenant dans un conteneur) */
+.auth2-form .field:has(.is-invalid) .hint { display: none; }
