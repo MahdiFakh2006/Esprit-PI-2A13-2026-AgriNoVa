@@ -1,14 +1,14 @@
 <?php
 /**
- * views/produit_comparer.php — comparaison de deux équipements côte à côte.
+ * views/produit_comparer.php — comparaison de deux produits côte à côte.
  * Attend : $options (ProduitModel[]), $a, $b (ProduitModel|null), $selA, $selB (int)
  */
-$title = 'Comparer deux équipements';
+$title = 'Comparer deux produits';
 ob_start();
 ?>
 <p><a href="index.php?action=catalogue">← Retour au catalogue</a></p>
 <section class="panel">
-    <h2>Choisissez deux équipements</h2>
+    <h2>Choisissez deux produits</h2>
     <form method="get" action="index.php" class="filters">
         <input type="hidden" name="action" value="produit_comparer">
         <?php foreach (['a' => $selA, 'b' => $selB] as $name => $selected): ?>
