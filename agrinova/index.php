@@ -1061,6 +1061,9 @@ switch ($action) {
         $favorisIds = $canBuy ? $favorisController->idsDe(AuthController::currentUserId()) : []; // [AgriNoVa+] ♥ / ♡
         $langueCatalogue = TraductionController::langueCourante();                    // [AgriNoVa+] FR / AR / EN
         $traductionController->appliquer($result['produits'], $langueCatalogue);       // affichage seulement (base inchangée)
+        // Design V3 : la vitrine (slide) montre tous les produits du catalogue, sans filtre (60 au plus)
+        $vitrineProduits = $produitController->search(['sort' => 'recent'], null, 60)['produits'];
+        $traductionController->appliquer($vitrineProduits, $langueCatalogue);
         $langue = $langueCatalogue;
         require __DIR__ . '/views/catalogue.php';
         break;
