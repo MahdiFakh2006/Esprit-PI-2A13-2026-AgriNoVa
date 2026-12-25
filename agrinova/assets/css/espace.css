@@ -1,0 +1,110 @@
+/* =========================================================
+   AgriNoVa — « Mon espace » (FO), design V2 : tuiles en verre sur photo.
+   Photos locales (assets/img, licence Unsplash), aucune ressource externe (CSP).
+   ========================================================= */
+
+/* ---------- Bandeau photo ---------- */
+.esp-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; color: #fff; background: var(--forest); }
+.esp-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.esp-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 24, 15, .74) 0%, rgba(6, 24, 15, .5) 32%, rgba(6, 24, 15, .62) 70%, rgba(6, 24, 15, .86) 100%); }
+.esp-hero-in { padding: 34px 32px 32px; display: flex; flex-direction: column; gap: 22px; }
+
+.esp-glass { background: rgba(255, 255, 255, .13); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), 0 24px 50px -30px rgba(0, 0, 0, .6); }
+
+.esp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.esp-role { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--mint); color: var(--forest); font-size: .8rem; font-weight: 700; margin-bottom: 10px; }
+.esp-title { margin: 0; font-family: "AgriNoVa Display", var(--font-title); font-size: clamp(2.2rem, 4.2vw, 3.5rem); line-height: 1; letter-spacing: -.04em; color: #fff; }
+.esp-lead { margin: 8px 0 0; font-size: 1rem; color: rgba(255, 255, 255, .84); }
+.esp-quick { display: flex; gap: 10px; flex-wrap: wrap; }
+.esp-pill { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem; transition: background .2s; }
+.esp-pill:hover { background: rgba(255, 255, 255, .22); color: #fff; }
+.esp-pill-ico { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--deep); display: grid; place-items: center; }
+.esp-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: var(--forest); display: grid; place-items: center; font-size: .8rem; font-weight: 700; flex: none; }
+
+/* Onglets (affichés par espace.js) */
+.esp-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.esp-tabs[hidden] { display: none; }
+.esp-tabs button { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 600; color: #fff; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transition: background .2s, color .2s; }
+.esp-tabs button:hover { background: rgba(255, 255, 255, .22); }
+.esp-tabs button[aria-pressed="true"] { background: #fff; color: var(--forest); box-shadow: none; }
+
+/* ---------- Panneau du module et tuiles ---------- */
+.esp-body { display: flex; gap: 20px; align-items: stretch; flex-wrap: wrap; }
+.esp-feature { flex: 1 1 400px; min-width: 0; border-radius: 26px; padding: 22px; display: flex; flex-direction: column; gap: 12px; background: rgba(10, 30, 20, .44); }
+.esp-feature-media { position: relative; height: 240px; border-radius: 20px; overflow: hidden; background: linear-gradient(135deg, #14603D, #0B2A1C); }
+.esp-feature-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.esp-feature-media img[hidden] { display: none; }
+.esp-feature-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(6, 24, 15, .55) 100%); }
+.esp-feature-ico { position: absolute; left: 14px; bottom: 14px; z-index: 1; width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, .92); color: var(--deep); display: grid; place-items: center; }
+.esp-kicker { margin-top: 6px; font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mint); }
+.esp-feature-title { margin: 0; font-family: "AgriNoVa Display", var(--font-title); font-size: clamp(1.9rem, 3vw, 2.6rem); line-height: 1.02; letter-spacing: -.035em; color: #fff; }
+.esp-feature-text { margin: 0; font-size: .98rem; line-height: 1.55; color: rgba(255, 255, 255, .84); }
+.esp-cta { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 22px; border-radius: 999px; background: #fff; color: var(--forest); font-weight: 700; text-decoration: none; transition: transform .2s, background .2s; }
+.esp-cta:hover { background: var(--mint); color: var(--forest); transform: translateY(-1px); }
+.esp-feature.is-swap { animation: espSwap .45s cubic-bezier(.16, 1, .3, 1); }
+
+.esp-tiles { flex: 1.45 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-content: start; }
+.esp-tile { position: relative; isolation: isolate; overflow: hidden; min-height: 150px; padding: 14px; border-radius: 22px; display: flex; flex-direction: column; gap: 4px; color: #fff; text-decoration: none; background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .25s; }
+.esp-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.esp-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(6, 24, 15, .2) 0%, rgba(6, 24, 15, .82) 100%); }
+.esp-tile.is-dark { background: rgba(11, 42, 28, .72); }
+.esp-tile.is-dark::before { display: none; }
+.esp-tile:hover, .esp-tile:focus-visible { color: #fff; transform: translateY(-3px); }
+.esp-tile:hover img { transform: scale(1.06); }
+.esp-tile.is-current { box-shadow: inset 0 0 0 2px var(--mint), 0 18px 34px -22px rgba(0, 0, 0, .7); }
+.esp-tile:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+.esp-tile[hidden] { display: none; }
+.esp-tile-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: auto; }
+.esp-tile-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .9); color: var(--deep); }
+.esp-tag { padding: 3px 9px; border-radius: 999px; background: rgba(6, 24, 15, .6); color: var(--mint); font-size: .72rem; font-weight: 700; }
+.esp-tile b { margin-top: 12px; font-size: 1.02rem; letter-spacing: -.01em; }
+.esp-tile small { font-size: .8rem; line-height: 1.35; color: rgba(255, 255, 255, .8); }
+
+/* ---------- Cartes d'information ---------- */
+.esp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-top: 22px; align-items: start; }
+.esp-card { padding: 24px; border-radius: 24px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+.esp-card h2 { margin: 0; font-size: 1.15rem; }
+.esp-card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.esp-card-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.esp-card-head small { color: var(--muted); font-size: .82rem; }
+.esp-avatar-lg { width: 56px; height: 56px; font-size: 1.1rem; background: linear-gradient(135deg, var(--mint), var(--deep)); color: #fff; }
+.esp-info { margin: 0; }
+.esp-info div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line-2); font-size: .92rem; }
+.esp-info div:last-child { border-bottom: 0; }
+.esp-info dt { color: var(--muted); }
+.esp-info dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+
+.esp-card-dark { background: var(--forest); color: #fff; box-shadow: none; }
+.esp-shield { width: 44px; height: 44px; border-radius: 14px; background: rgba(134, 227, 206, .16); color: var(--mint); display: grid; place-items: center; flex: none; }
+.esp-secu { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.esp-secu li { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .07); }
+.esp-secu li > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.esp-secu b { font-size: .92rem; }
+.esp-secu small { font-size: .8rem; color: rgba(255, 255, 255, .72); }
+.esp-secu a { color: var(--mint); font-weight: 700; font-size: .86rem; text-decoration: none; }
+.esp-secu a:hover { color: #fff; text-decoration: underline; }
+.esp-on { padding: 4px 10px; border-radius: 999px; background: var(--mint); color: var(--forest); font-size: .78rem; font-weight: 700; }
+
+/* L'alerte stock du vendeur, entre le bandeau et les cartes */
+.esp-hero + .stock-alert { margin-top: 22px; }
+
+@keyframes espSwap { from { opacity: .4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .esp-feature.is-swap, .esp-tile, .esp-tile img { animation: none !important; transition: none !important; } }
+
+@media (max-width: 1100px) { .esp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+    .esp-hero { border-radius: 22px; }
+    .esp-hero-in { padding: 24px 16px 18px; gap: 18px; }
+    .esp-feature { display: none; } /* sur téléphone, les tuiles suffisent : un toucher ouvre le module */
+    .esp-tiles { flex-basis: 100%; gap: 10px; }
+    .esp-tile { min-height: 132px; padding: 12px; }
+    .esp-tile small { display: none; }
+    .esp-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+    .esp-tabs button { flex: none; }
+    .esp-cards { grid-template-columns: 1fr; }
+    .esp-card { padding: 20px 18px; }
+    .esp-card-head { flex-wrap: wrap; }
+    .esp-card-head .btn { margin-left: auto; }
+    .esp-info div { flex-direction: column; gap: 2px; }
+    .esp-info dd { text-align: left; }
+}
