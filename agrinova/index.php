@@ -266,6 +266,7 @@ switch ($action) {
         AuthController::requireRole('agriculteur', 'vendeur', 'parrain');
         $user = $authController->findById(AuthController::currentUserId());
         $alertesStock = AuthController::hasRole('vendeur') ? $stockController->alertesVendeur(AuthController::currentUserId()) : []; // M2 : stock bas
+        $bio = $biometrieController->find(AuthController::currentUserId()); // M1 : carte « Sécurité du compte »
         require __DIR__ . '/views/user_space.php';
         break;
 
