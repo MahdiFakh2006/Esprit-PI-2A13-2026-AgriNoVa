@@ -9,7 +9,7 @@ $p = $reco['profil'];
 <section class="l-reco" aria-labelledby="l-reco-titre">
     <div class="l-reco-head">
         <div>
-            <p class="l-reco-tag">Assistant IA · recommandé pour vous</p>
+            <p class="l-reco-tag"><?= $reco['mode'] === 'ia' ? 'Recommandé par l’IA (Google Gemini)' : 'Recommandé pour vous · mode hors ligne' ?></p>
             <h2 id="l-reco-titre">Le bon matériel au bon moment</h2>
         </div>
         <ul class="l-reco-profil" aria-label="Ce que l’assistant a pris en compte">
