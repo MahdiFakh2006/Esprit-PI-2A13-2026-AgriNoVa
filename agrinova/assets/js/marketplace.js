@@ -12,6 +12,25 @@
     var tri = document.getElementById('mk-sort');
     if (tri && tri.form) tri.addEventListener('change', function () { tri.form.submit(); });
 
+    // ---------- Quantité : boutons − / + (fiche produit et panier) ----------
+    document.querySelectorAll('[data-qty]').forEach(function (box) {
+        var input = box.querySelector('input');
+        if (!input) return;
+        var auto = box.hasAttribute('data-qty-auto'), timer = null;
+        box.querySelectorAll('[data-qty-step]').forEach(function (b) {
+            b.hidden = false;
+            b.addEventListener('click', function () {
+                var min = parseInt(input.min || '0', 10), max = parseInt(input.max || '99', 10);
+                var v = (parseInt(input.value, 10) || 0) + parseInt(b.getAttribute('data-qty-step'), 10);
+                input.value = String(Math.max(min, Math.min(max, v)));
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                if (auto && input.form) { clearTimeout(timer); timer = setTimeout(function () { input.form.submit(); }, 600); }
+            });
+        });
+        // panier : la quantité tapée au clavier est enregistrée quand on quitte le champ
+        if (auto) input.addEventListener('change', function () { if (input.form) input.form.submit(); });
+    });
+
     // ---------- Vitrine ----------
     var vit = document.querySelector('.mk3-vitrine');
     if (!vit) return;
