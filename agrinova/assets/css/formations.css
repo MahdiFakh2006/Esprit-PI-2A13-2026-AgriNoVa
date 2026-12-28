@@ -149,3 +149,7 @@
     .cal-grid { display: none; }
     .cal-liste { display: flex; flex-direction: column; gap: .6em; }
 }
+
+/* M6 : liens de l'attestation dans « Mes formations » */
+.f-attest-links { display: inline-flex; align-items: center; gap: .6em; white-space: nowrap; }
+.f-attest-links a:not(.btn) { font-size: .85rem; font-weight: 600; }

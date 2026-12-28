@@ -7,6 +7,14 @@
  *   - si FPDF est installée dans lib/fpdf/fpdf.php, PDFService l'utilise ;
  *   - sinon, ce fichier prend le relais : le projet génère des PDF sans aucune installation.
  * Unité : millimètre, format A4 portrait. Texte attendu en Windows-1252 (comme FPDF).
+ *
+ * Ajouts pour les documents de la charte (factures, attestations, réclamations), toujours sans dépendance :
+ *   - styles de police 'I' (italique) et 'BI' (gras italique) : Helvetica-Oblique / Helvetica-BoldOblique ;
+ *   - RoundedRect, Circle, Polygon, Path (courbes de Bézier) pour le logo, les étoiles, les cachets ;
+ *   - SetAlpha (transparence), Rotate / StopTransform (cachet incliné) ;
+ *   - WrapText (découpe un texte en lignes pour mesurer un bloc avant de le dessiner) ;
+ *   - SetFooter (pied de page appelé sur chaque page) et l'alias {nb} = nombre total de pages.
+ * Les méthodes existantes ne changent pas de comportement.
  */
 class MiniPDF
 {
@@ -45,6 +53,12 @@ class MiniPDF
     private float $cMargin = 1.0;
     private string $title = '';
     private string $author = '';
+    /** @var array<string,float> états de transparence utilisés (nom => opacité) */
+    private array $alphas = [];
+    /** @var callable|null pied de page appelé à la fin de chaque page */
+    private $footer = null;
+    private bool $inFooter = false;
+    private int $transformDepth = 0;
 
     public function __construct(string $orientation = 'P', string $unit = 'mm', string $size = 'A4')
     {
@@ -67,6 +81,9 @@ class MiniPDF
 
     public function AddPage(): void
     {
+        if ($this->page > 0) {
+            $this->closePage();
+        }
         $this->page++;
         $this->pages[$this->page] = '';
         $this->x = $this->lMargin;
@@ -75,19 +92,20 @@ class MiniPDF
         $this->out(sprintf('%.2F w', $this->lineWidth * self::K));
         $this->out($this->drawColor);
         $this->out($this->fillColor);
-        $this->out(sprintf('BT /F%d %.2F Tf ET', $this->fontStyle === 'B' ? 2 : 1, $this->fontSizePt));
+        $this->out(sprintf('BT /F%d %.2F Tf ET', self::fontIndex($this->fontStyle), $this->fontSizePt));
     }
 
     public function PageNo(): int { return $this->page; }
 
     public function SetFont(string $family, string $style = '', float $size = 0): void
     {
-        $this->fontStyle = str_contains(strtoupper($style), 'B') ? 'B' : '';
+        $st = strtoupper($style);
+        $this->fontStyle = (str_contains($st, 'B') ? 'B' : '') . (str_contains($st, 'I') ? 'I' : '');
         if ($size > 0) {
             $this->fontSizePt = $size;
         }
         if ($this->page > 0) {
-            $this->out(sprintf('BT /F%d %.2F Tf ET', $this->fontStyle === 'B' ? 2 : 1, $this->fontSizePt));
+            $this->out(sprintf('BT /F%d %.2F Tf ET', self::fontIndex($this->fontStyle), $this->fontSizePt));
         }
     }
 
@@ -144,12 +162,13 @@ class MiniPDF
 
     public function GetStringWidth(string $s): float
     {
-        $widths = self::WIDTHS[$this->fontStyle];
+        $gras = str_contains($this->fontStyle, 'B');
+        $widths = self::WIDTHS[$gras ? 'B' : ''];
         $w = 0;
         $len = strlen($s);
         for ($i = 0; $i < $len; $i++) {
             $c = ord($s[$i]);
-            $w += ($c >= 32 && $c <= 126) ? $widths[$c - 32] : ($this->fontStyle === 'B' ? 611 : 556); // accents ≈ lettre de base
+            $w += ($c >= 32 && $c <= 126) ? $widths[$c - 32] : ($gras ? 611 : 556); // accents ≈ lettre de base
         }
         return $w * $this->fontSizePt / 1000 / self::K;
     }
@@ -169,6 +188,158 @@ class MiniPDF
     {
         $op = match (strtoupper($style)) { 'F' => 'f', 'FD', 'DF' => 'B', default => 'S' };
         $this->out(sprintf('%.2F %.2F %.2F %.2F re %s', $x * self::K, (self::H - $y) * self::K, $w * self::K, -$h * self::K, $op));
+    }
+
+    // ==============================================================
+    // Ajouts : formes, transparence, transformations, mesure du texte
+    // ==============================================================
+
+    /** Numéro de la ressource police : 1 Helvetica, 2 gras, 3 italique, 4 gras italique. */
+    private static function fontIndex(string $style): int
+    {
+        return match ($style) { 'B' => 2, 'I' => 3, 'BI' => 4, default => 1 };
+    }
+
+    private static function paintOp(string $style): string
+    {
+        return match (strtoupper($style)) { 'F' => 'f', 'FD', 'DF' => 'B', default => 'S' };
+    }
+
+    /** Rectangle à coins arrondis (rayon $r en mm). $style : '' contour, 'F' plein, 'FD' les deux. */
+    public function RoundedRect(float $x, float $y, float $w, float $h, float $r, string $style = ''): void
+    {
+        $r = max(0.0, min($r, $w / 2, $h / 2));
+        $c = 0.5523 * $r;
+        $this->Path([
+            ['M', $x + $r, $y], ['L', $x + $w - $r, $y], ['C', $x + $w - $r + $c, $y, $x + $w, $y + $r - $c, $x + $w, $y + $r],
+            ['L', $x + $w, $y + $h - $r], ['C', $x + $w, $y + $h - $r + $c, $x + $w - $r + $c, $y + $h, $x + $w - $r, $y + $h],
+            ['L', $x + $r, $y + $h], ['C', $x + $r - $c, $y + $h, $x, $y + $h - $r + $c, $x, $y + $h - $r],
+            ['L', $x, $y + $r], ['C', $x, $y + $r - $c, $x + $r - $c, $y, $x + $r, $y], ['Z'],
+        ], $style);
+    }
+
+    /** Cercle de centre ($x, $y) et de rayon $r (mm). */
+    public function Circle(float $x, float $y, float $r, string $style = ''): void
+    {
+        $c = 0.5523 * $r;
+        $this->Path([
+            ['M', $x + $r, $y], ['C', $x + $r, $y + $c, $x + $c, $y + $r, $x, $y + $r], ['C', $x - $c, $y + $r, $x - $r, $y + $c, $x - $r, $y],
+            ['C', $x - $r, $y - $c, $x - $c, $y - $r, $x, $y - $r], ['C', $x + $c, $y - $r, $x + $r, $y - $c, $x + $r, $y], ['Z'],
+        ], $style);
+    }
+
+    /** Polygone fermé : $points = [[x, y], …] en mm. */
+    public function Polygon(array $points, string $style = ''): void
+    {
+        $ops = [];
+        foreach (array_values($points) as $i => [$px, $py]) {
+            $ops[] = [$i === 0 ? 'M' : 'L', $px, $py];
+        }
+        $ops[] = ['Z'];
+        $this->Path($ops, $style);
+    }
+
+    /** Tracé libre en mm : ['M', x, y], ['L', x, y], ['C', x1, y1, x2, y2, x, y], ['Z']. */
+    public function Path(array $ops, string $style = ''): void
+    {
+        $k = self::K;
+        $h = self::H;
+        $s = '';
+        foreach ($ops as $o) {
+            $s .= match ($o[0]) {
+                'M' => sprintf('%.2F %.2F m ', $o[1] * $k, ($h - $o[2]) * $k),
+                'L' => sprintf('%.2F %.2F l ', $o[1] * $k, ($h - $o[2]) * $k),
+                'C' => sprintf('%.2F %.2F %.2F %.2F %.2F %.2F c ', $o[1] * $k, ($h - $o[2]) * $k, $o[3] * $k, ($h - $o[4]) * $k, $o[5] * $k, ($h - $o[6]) * $k),
+                default => 'h ',
+            };
+        }
+        $this->out($s . self::paintOp($style));
+    }
+
+    /** Bouts des traits : 0 carrés (par défaut), 1 arrondis, 2 prolongés. */
+    public function SetLineCap(int $style): void
+    {
+        $this->out(max(0, min(2, $style)) . ' J');
+    }
+
+    /** Opacité des tracés et du texte qui suivent (1 = opaque). */
+    public function SetAlpha(float $alpha): void
+    {
+        $alpha = max(0.0, min(1.0, $alpha));
+        $nom = 'GA' . (int) round($alpha * 100);
+        $this->alphas[$nom] = $alpha;
+        $this->out('/' . $nom . ' gs');
+    }
+
+    /** Rotation de $angle degrés (sens inverse des aiguilles) autour de ($x, $y) jusqu'à StopTransform(). */
+    public function Rotate(float $angle, float $x, float $y): void
+    {
+        $a = deg2rad($angle);
+        $cx = $x * self::K;
+        $cy = (self::H - $y) * self::K;
+        $this->out(sprintf('q %.5F %.5F %.5F %.5F %.2F %.2F cm', cos($a), sin($a), -sin($a), cos($a),
+            $cx - cos($a) * $cx + sin($a) * $cy, $cy - sin($a) * $cx - cos($a) * $cy));
+        $this->transformDepth++;
+    }
+
+    public function StopTransform(): void
+    {
+        if ($this->transformDepth > 0) {
+            $this->out('Q');
+            $this->transformDepth--;
+            // le Q restaure aussi les couleurs et l'épaisseur d'avant : on remet l'état courant
+            $this->out(sprintf('%.2F w', $this->lineWidth * self::K));
+            $this->out($this->drawColor);
+            $this->out($this->fillColor);
+        }
+    }
+
+    /** Découpe $txt en lignes qui tiennent dans $w mm avec la police courante (texte en Windows-1252). */
+    public function WrapText(float $w, string $txt): array
+    {
+        $max = $w - 2 * $this->cMargin;
+        $lignes = [];
+        foreach (explode("\n", str_replace("\r", '', $txt)) as $paragraphe) {
+            $ligne = '';
+            foreach (preg_split('/ +/', $paragraphe) ?: [''] as $mot) {
+                $essai = $ligne === '' ? $mot : $ligne . ' ' . $mot;
+                if ($ligne !== '' && $this->GetStringWidth($essai) > $max) {
+                    $lignes[] = $ligne;
+                    $ligne = $mot;
+                } else {
+                    $ligne = $essai;
+                }
+            }
+            $lignes[] = $ligne;
+        }
+        return $lignes;
+    }
+
+    /** Pied de page : fonction appelée avec ce PDF à la fin de chaque page ({nb} = nombre de pages). */
+    public function SetFooter(?callable $footer): void
+    {
+        $this->footer = $footer;
+    }
+
+    /** Marge basse utilisée par le saut de page automatique. */
+    public function GetBottomLimit(): float
+    {
+        return self::H - $this->bMargin;
+    }
+
+    private function closePage(): void
+    {
+        while ($this->transformDepth > 0) {
+            $this->StopTransform();
+        }
+        if ($this->footer !== null && !$this->inFooter) {
+            $this->inFooter = true;
+            $auto = $this->autoPageBreak;
+            $this->autoPageBreak = false;
+            ($this->footer)($this);
+            $this->autoPageBreak = $auto;
+            $this->inFooter = false;
+        }
     }
 
     private static function escape(string $s): string
@@ -258,7 +429,9 @@ class MiniPDF
         if ($this->page === 0) {
             $this->AddPage();
         }
+        $this->closePage();
         $n = count($this->pages);
+        $nbOctets = (string) $n;
         $objets = [];
         $kids = [];
         for ($i = 0; $i < $n; $i++) {
@@ -270,12 +443,22 @@ class MiniPDF
         $objets[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
         $objets[5] = sprintf('<< /Producer (AgriNoVa MiniPDF) /Title (%s) /Author (%s) /CreationDate (D:%s) >>',
             self::escape($this->title), self::escape($this->author), date('YmdHis'));
+        $fontsSup = 6 + 2 * $n;                 // Helvetica-Oblique et Helvetica-BoldOblique après les pages
+        $objets[$fontsSup] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>';
+        $objets[$fontsSup + 1] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>';
+        $gs = '';
+        foreach ($this->alphas as $nom => $a) {
+            $gs .= sprintf('/%s << /Type /ExtGState /ca %.2F /CA %.2F >> ', $nom, $a, $a);
+        }
+        $ressources = '<< /Font << /F1 3 0 R /F2 4 0 R /F3 ' . $fontsSup . ' 0 R /F4 ' . ($fontsSup + 1) . ' 0 R >>'
+            . ($gs !== '' ? ' /ExtGState << ' . $gs . '>>' : '') . ' >>';
         $i = 0;
         foreach ($this->pages as $contenu) {
+            $contenu = str_replace('{nb}', $nbOctets, $contenu);
             $num = 6 + 2 * $i;
             $flux = function_exists('gzcompress') ? gzcompress($contenu) : $contenu;
             $filtre = function_exists('gzcompress') ? ' /Filter /FlateDecode' : '';
-            $objets[$num] = '<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' . ($num + 1) . ' 0 R >>';
+            $objets[$num] = '<< /Type /Page /Parent 2 0 R /Resources ' . $ressources . ' /Contents ' . ($num + 1) . ' 0 R >>';
             $objets[$num + 1] = '<< /Length ' . strlen($flux) . $filtre . " >>\nstream\n" . $flux . "\nendstream";
             $i++;
         }

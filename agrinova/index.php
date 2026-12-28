@@ -63,6 +63,7 @@ require_once __DIR__ . '/controllers/FactureController.php';
 require_once __DIR__ . '/controllers/TraductionController.php';
 require_once __DIR__ . '/controllers/FormationController.php';   // Module 6 : Formations
 require_once __DIR__ . '/controllers/InscriptionController.php';
+require_once __DIR__ . '/controllers/AttestationService.php'; // M6 : attestation de formation (PDF)
 require_once __DIR__ . '/controllers/ChatbotFormationController.php'; // M6 : assistant IA des formations
 require_once __DIR__ . '/controllers/ReclamationController.php'; // Module 5 : Réclamations
 require_once __DIR__ . '/controllers/ReponseController.php';
@@ -1995,6 +1996,19 @@ switch ($action) {
         header('Content-Disposition: inline; filename="support-formation.pdf"');
         header('Content-Length: ' . filesize($chemin));
         readfile($chemin);
+        exit;
+
+    // M6 : attestation PDF, seulement pour SA propre inscription avec présence validée par le formateur
+    case 'formation_attestation':
+        AuthController::requireRole('agriculteur');
+        $inscription = $inscriptionController->find((int) ($_GET['id'] ?? 0));
+        if ($inscription === null || $inscription->getIdAgriculteur() !== AuthController::currentUserId()
+            || !AttestationService::estDisponible($inscription)) {
+            AuthController::flash('error', 'Attestation indisponible : la présence doit d’abord être validée par le formateur.');
+            header('Location: index.php?action=mes_formations');
+            exit;
+        }
+        AttestationService::envoyer($inscription, $formationController->find($inscription->getIdFormation()), !empty($_GET['voir']));
         exit;
 
     // ---------- FRONT OFFICE : le vendeur propose et suit ses formations ----------

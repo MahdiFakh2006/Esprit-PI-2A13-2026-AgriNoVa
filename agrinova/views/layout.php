@@ -12,6 +12,7 @@ $flashes = AuthController::takeFlashes();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ?? 'AgriNoVa') ?> · AgriNoVa</title>
+    <link rel="icon" type="image/svg+xml" href="<?= asset('assets/img/logo-agrinova.svg') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/reclamations.css') ?>">
     <script src="<?= asset('assets/js/validation.js') ?>" defer></script>

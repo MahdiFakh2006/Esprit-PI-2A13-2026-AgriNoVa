@@ -43,12 +43,14 @@ foreach (array_slice(preg_split('/\s+/', trim($nom)) ?: [], 0, 2) as $mot) {
     $initiales .= mb_strtoupper(mb_substr($mot, 0, 1));
 }
 ?>
+<?php require_once __DIR__ . '/_logo.php'; ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ?? 'Back Office') ?> · Back Office AgriNoVa</title>
+    <link rel="icon" type="image/svg+xml" href="<?= asset('assets/img/logo-agrinova.svg') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/reclamations.css') ?>">
     <script src="<?= asset('assets/js/validation.js') ?>" defer></script>
@@ -59,7 +61,7 @@ foreach (array_slice(preg_split('/\s+/', trim($nom)) ?: [], 0, 2) as $mot) {
 <body class="admin" data-notif-poll="1" data-notif-initial="<?= e($notifNb) ?>">
 <aside class="sidebar">
     <a class="brand brand-light" href="index.php?action=admin">
-        <span class="brand-mark" aria-hidden="true"><?= $icone('m3') ?></span>AgriNoVa
+        <span class="brand-mark" aria-hidden="true"><?= agrinovaMark('vert', 20) ?></span>Agri<span class="brand-nova">NoVa</span>
         <span class="bo-tag">ADMIN</span>
     </a>
     <nav class="sidenav" aria-label="Administration">

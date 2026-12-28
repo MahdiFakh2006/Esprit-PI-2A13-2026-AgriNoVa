@@ -2,9 +2,8 @@
 /**
  * controllers/PDFService.php  —  [AgriNoVa+] MODULE 2 : génération des factures PDF
  *
- * Bibliothèque utilisée :
- *   - FPDF (http://www.fpdf.org) si le fichier lib/fpdf/fpdf.php est présent ;
- *   - sinon lib/MiniPDF/MiniPDF.php, fourni avec le projet, qui expose la même API (aucune installation).
+ * Bibliothèque utilisée : lib/MiniPDF/MiniPDF.php, fourni avec le projet (aucune installation), avec la charte
+ * commune des PDF (controllers/PdfCharte.php : logo vectoriel, bandeau, pied de page « Page x / y », cachet).
  * Le PDF est reconstruit à chaque demande à partir de la facture ENREGISTRÉE (montants figés en base) :
  * deux téléchargements de la même facture donnent donc exactement le même contenu.
  */
@@ -58,154 +57,189 @@ class PDFService
         return ['en_attente' => 'En attente de paiement', 'payee' => 'Payée', 'annulee' => 'Annulée'][$statut] ?? $statut;
     }
 
-    /** @return string contenu binaire du PDF */
+    /** @return string contenu binaire du PDF (charte AgriNoVa : controllers/PdfCharte.php) */
     public static function facturePdf(FactureModel $f): string
     {
-        $pdf = self::nouveauPdf();
-        $pdf->SetTitle(self::t('Facture ' . $f->getNumero()));
-        $pdf->SetAuthor(self::t(self::EMETTEUR['nom']));
-        $pdf->SetMargins(15, 15, 15);
-        $pdf->SetAutoPageBreak(true, 20);
+        require_once __DIR__ . '/PdfCharte.php';
+        $t = [PdfCharte::class, 't'];
+        $pdf = PdfCharte::nouveauPdf();
+        $pdf->SetTitle($t('Facture ' . $f->getNumero()));
+        $pdf->SetAuthor($t(self::EMETTEUR['nom']));
+        $pdf->SetMargins(15, 26, 15);
+        $pdf->SetAutoPageBreak(true, 22);
+        PdfCharte::piedDePage($pdf, self::EMETTEUR['nom'] . ' · ' . self::EMETTEUR['adresse'] . ' · ' . self::EMETTEUR['mf']);
         $pdf->AddPage();
+        $dateFacture = date('d/m/Y', strtotime($f->getDateFacture()) ?: time());
 
         // ---------- Bandeau ----------
-        $pdf->SetFillColor(...self::VERT);
-        $pdf->Rect(0, 0, 210, 32, 'F');
-        $pdf->SetTextColor(255, 255, 255);
-        $pdf->SetFont('Helvetica', 'B', 22);
-        $pdf->SetXY(15, 8);
-        $pdf->Cell(100, 10, 'AgriNoVa', 0, 2);
-        $pdf->SetFont('Helvetica', '', 9);
-        $pdf->Cell(100, 5, self::t('L’intelligence au service de la terre'), 0, 0);
-        $pdf->SetFont('Helvetica', 'B', 18);
-        $pdf->SetXY(110, 8);
-        $pdf->Cell(85, 10, 'FACTURE', 0, 2, 'R');
-        $pdf->SetFont('Helvetica', '', 11);
-        $pdf->Cell(85, 6, self::t('N° ' . $f->getNumero()), 0, 0, 'R');
+        PdfCharte::bandeau($pdf, 'Facture', 'N° ' . $f->getNumero(), 'Marketplace · ' . PdfCharte::dateLongue($f->getDateFacture()));
 
         // ---------- Émetteur / client ----------
-        $pdf->SetTextColor(...self::ENCRE);
-        $y = 42;
-        $pdf->SetXY(15, $y);
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(...self::GRIS);
-        $pdf->Cell(85, 5, self::t('ÉMETTEUR'), 0, 2);
-        $pdf->SetTextColor(...self::ENCRE);
+        $y = 48;
+        $pdf->SetFillColor(...PdfCharte::PAPIER);
+        $pdf->SetDrawColor(...PdfCharte::LIGNE);
+        $pdf->SetLineWidth(0.3);
+        $pdf->RoundedRect(15, $y, 86, 38, 4, 'FD');
+        $pdf->SetFillColor(...PdfCharte::CREME);
+        $pdf->RoundedRect(109, $y, 86, 38, 4, 'F');
+
+        $pdf->SetFont('Helvetica', 'B', 7.5);
+        $pdf->SetTextColor(...PdfCharte::GRIS);
+        $pdf->SetXY(20, $y + 5);
+        $pdf->Cell(76, 4, $t('É M E T T E U R'), 0, 2);
         $pdf->SetFont('Helvetica', 'B', 11);
-        $pdf->Cell(85, 6, self::t(self::EMETTEUR['nom']), 0, 2);
-        $pdf->SetFont('Helvetica', '', 9);
+        $pdf->SetTextColor(...PdfCharte::ENCRE);
+        $pdf->Cell(76, 7, $t(self::EMETTEUR['nom']), 0, 2);
+        $pdf->SetFont('Helvetica', '', 8.5);
+        $pdf->SetTextColor(...PdfCharte::TEXTE2);
         foreach (['adresse', 'contact', 'mf'] as $cle) {
-            $pdf->Cell(85, 5, self::t(self::EMETTEUR[$cle]), 0, 2);
+            $pdf->Cell(76, 4.8, $t(self::EMETTEUR[$cle]), 0, 2);
         }
 
-        $pdf->SetFillColor(239, 236, 231);
-        $pdf->Rect(110, $y - 2, 85, 34, 'F');
-        $pdf->SetXY(113, $y);
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(...self::GRIS);
-        $pdf->Cell(80, 5, self::t('FACTURÉ À'), 0, 2);
-        $pdf->SetTextColor(...self::ENCRE);
+        $pdf->SetFont('Helvetica', 'B', 7.5);
+        $pdf->SetTextColor(...PdfCharte::VERT);
+        $pdf->SetXY(114, $y + 5);
+        $pdf->Cell(76, 4, $t('F A C T U R É   À'), 0, 2);
         $pdf->SetFont('Helvetica', 'B', 11);
-        $pdf->Cell(80, 6, self::t($f->getClientNom()), 0, 2);
-        $pdf->SetFont('Helvetica', '', 9);
-        $pdf->Cell(80, 5, self::t($f->getClientEmail()), 0, 2);
+        $pdf->SetTextColor(...PdfCharte::ENCRE);
+        $pdf->Cell(76, 7, $t($f->getClientNom()), 0, 2);
+        $pdf->SetFont('Helvetica', '', 8.5);
+        $pdf->SetTextColor(...PdfCharte::TEXTE2);
+        $pdf->Cell(76, 4.8, $t($f->getClientEmail()), 0, 2);
         if ($f->getClientTelephone() !== '') {
-            $pdf->Cell(80, 5, self::t('Tél. : ' . $f->getClientTelephone()), 0, 2);
+            $pdf->Cell(76, 4.8, $t('Tél. : ' . $f->getClientTelephone()), 0, 2);
         }
         if ($f->getAdresseFacturation() !== '') {
-            $pdf->MultiCell(80, 5, self::t($f->getAdresseFacturation()));
+            $adr = $pdf->WrapText(76, $t($f->getAdresseFacturation()));
+            foreach (array_slice($adr, 0, 2) as $ligne) {
+                $pdf->SetX(114);
+                $pdf->Cell(76, 4.8, $ligne, 0, 2);
+            }
         }
 
-        // ---------- Informations de la facture ----------
-        $pdf->SetXY(15, 82);
+        // ---------- Informations ----------
+        $y = 94;
+        [$statutFond, $statutEncre] = match ($f->getStatut()) {
+            'payee'   => [PdfCharte::MENTHE_PALE, PdfCharte::VERT],
+            'annulee' => [[252, 228, 225], PdfCharte::ROUGE],
+            default   => [[253, 239, 214], PdfCharte::AMBRE],
+        };
         $infos = [
-            'Date de facture' => date('d/m/Y', strtotime($f->getDateFacture()) ?: time()),
-            'Commande'        => $f->getIdCommande() !== null ? 'n° ' . $f->getIdCommande() : '(supprimée)',
-            'Paiement'        => $f->getModePaiement() === 'carte' ? 'Carte bancaire' : 'Espèces à la livraison',
-            'Statut'          => self::statutLabel($f->getStatut()),
+            ['Date de facture', $dateFacture],
+            ['Commande', $f->getIdCommande() !== null ? 'n° ' . $f->getIdCommande() : '(supprimée)'],
+            ['Paiement', $f->getModePaiement() === 'carte' ? 'Carte bancaire' : 'Espèces à la livraison'],
+            ['Statut', null],
         ];
-        $pdf->SetDrawColor(218, 213, 204);
-        foreach ($infos as $label => $valeur) {
-            $pdf->SetFont('Helvetica', 'B', 8);
-            $pdf->SetTextColor(...self::GRIS);
-            $pdf->Cell(45, 5, self::t(strtoupper($label)), 0, 0);
+        foreach ($infos as $k => [$label, $valeur]) {
+            $x = 15 + $k * 45.75;
+            $pdf->SetFillColor(...PdfCharte::PAPIER);
+            $pdf->SetDrawColor(...PdfCharte::LIGNE);
+            $pdf->RoundedRect($x, $y, 43, 17, 3, 'FD');
+            $pdf->SetFont('Helvetica', 'B', 6.8);
+            $pdf->SetTextColor(...PdfCharte::GRIS);
+            $pdf->SetXY($x + 3, $y + 2.5);
+            $pdf->Cell(37, 4, $t(PdfCharte::maj($label)), 0, 0);
+            if ($valeur === null) {
+                PdfCharte::pastille($pdf, $x + 3.5, $y + 8.5, self::statutLabel($f->getStatut()), $statutFond, $statutEncre, 7.5);
+            } else {
+                $pdf->SetFont('Helvetica', 'B', 9.5);
+                $pdf->SetTextColor(...PdfCharte::ENCRE);
+                $pdf->SetXY($x + 3, $y + 8.5);
+                $pdf->Cell(37, 5, $t($valeur), 0, 0);
+            }
         }
-        $pdf->Ln(5);
-        foreach ($infos as $valeur) {
-            $pdf->SetFont('Helvetica', '', 10);
-            $pdf->SetTextColor(...self::ENCRE);
-            $pdf->Cell(45, 6, self::t($valeur), 'B', 0);
-        }
-        $pdf->Ln(12);
 
         // ---------- Lignes ----------
+        $y = 120;
         $cols = [['Désignation', 92, 'L'], ['Qté', 16, 'C'], ['Prix unit. TTC', 36, 'R'], ['Montant TTC', 36, 'R']];
-        $pdf->SetFillColor(...self::ENCRE);
+        $pdf->SetFillColor(...PdfCharte::FORET);
+        $pdf->RoundedRect(15, $y, 180, 10, 3, 'F');
         $pdf->SetTextColor(255, 255, 255);
-        $pdf->SetFont('Helvetica', 'B', 9);
+        $pdf->SetFont('Helvetica', 'B', 8.5);
+        $pdf->SetXY(15, $y);
         foreach ($cols as [$label, $w, $align]) {
-            $pdf->Cell($w, 8, self::t($label), 0, 0, $align, true);
+            $pdf->Cell($w, 10, '  ' . $t($label) . ($align === 'R' ? '  ' : ''), 0, 0, $align);
         }
-        $pdf->Ln();
-        $pdf->SetTextColor(...self::ENCRE);
+        $pdf->SetXY(15, $y + 11);
         $pdf->SetFont('Helvetica', '', 9);
-        $pdf->SetFillColor(250, 248, 243);
         $alt = false;
         foreach ($f->getLignes() as $l) {
-            $designation = self::t((string) $l['designation']);
-            while ($pdf->GetStringWidth($designation) > 88 && strlen($designation) > 4) {
+            $designation = $t((string) $l['designation']);
+            $pdf->SetFont('Helvetica', 'B', 9);
+            while ($pdf->GetStringWidth($designation) > 84 && strlen($designation) > 4) {
                 $designation = substr($designation, 0, -4) . '...';
             }
-            $pdf->Cell(92, 7, $designation, 'B', 0, 'L', $alt);
-            $pdf->Cell(16, 7, (string) (int) $l['quantite'], 'B', 0, 'C', $alt);
-            $pdf->Cell(36, 7, self::t(self::montant((float) $l['prix_unitaire'])), 'B', 0, 'R', $alt);
-            $pdf->Cell(36, 7, self::t(self::montant((float) $l['montant'])), 'B', 1, 'R', $alt);
+            $pdf->SetFillColor(...($alt ? [250, 248, 243] : PdfCharte::PAPIER));
+            $pdf->SetDrawColor(...PdfCharte::LIGNE);
+            $pdf->SetTextColor(...PdfCharte::ENCRE);
+            $pdf->Cell(92, 9, '  ' . $designation, 'B', 0, 'L', true);
+            $pdf->SetFont('Helvetica', '', 9);
+            $pdf->Cell(16, 9, (string) (int) $l['quantite'], 'B', 0, 'C', true);
+            $pdf->SetTextColor(...PdfCharte::TEXTE2);
+            $pdf->Cell(36, 9, $t(self::montant((float) $l['prix_unitaire'])) . '  ', 'B', 0, 'R', true);
+            $pdf->SetTextColor(...PdfCharte::ENCRE);
+            $pdf->SetFont('Helvetica', 'B', 9);
+            $pdf->Cell(36, 9, $t(self::montant((float) $l['montant'])) . '  ', 'B', 1, 'R', true);
             $alt = !$alt;
         }
 
-        // ---------- Totaux ----------
-        $pdf->Ln(4);
-        $totaux = [
-            ['Total HT', self::montant($f->getMontantHt()), false],
-            ['TVA ' . rtrim(rtrim(number_format($f->getTauxTva(), 2, ',', ''), '0'), ',') . ' %', self::montant($f->getMontantTva()), false],
-            ['TOTAL TTC', self::montant($f->getMontantTtc()), true],
-        ];
-        foreach ($totaux as [$label, $valeur, $fort]) {
-            $pdf->SetX(115);
-            $pdf->SetFont('Helvetica', $fort ? 'B' : '', $fort ? 12 : 10);
-            if ($fort) {
-                $pdf->SetFillColor(207, 243, 232);
-            }
-            $pdf->Cell(44, $fort ? 10 : 7, self::t($label), 0, 0, 'L', $fort);
-            $pdf->Cell(36, $fort ? 10 : 7, self::t($valeur), 0, 1, 'R', $fort);
+        // ---------- Totaux + cachet ----------
+        $y = $pdf->GetY() + 8;
+        if ($y + 44 > $pdf->GetBottomLimit()) {
+            $pdf->AddPage();
+            $y = PdfCharte::enTeteSuite($pdf, 'Facture N° ' . $f->getNumero()) + 2;
         }
-
-        // ---------- Cachet de statut ----------
-        $pdf->Ln(6);
-        [$texte, $couleur] = match ($f->getStatut()) {
-            'payee'   => ['PAYÉE' . ($f->getDatePaiement() !== '' ? ' LE ' . date('d/m/Y', strtotime($f->getDatePaiement()) ?: time()) : ''), self::VERT],
-            'annulee' => ['ANNULÉE', [192, 57, 43]],
-            default   => ['EN ATTENTE DE PAIEMENT', [180, 120, 0]],
-        };
-        $pdf->SetDrawColor(...$couleur);
-        $pdf->SetTextColor(...$couleur);
-        $pdf->SetLineWidth(0.6);
-        $pdf->SetFont('Helvetica', 'B', 12);
-        $pdf->SetX(15);
-        $pdf->Cell(90, 10, self::t($texte), 1, 1, 'C');
-        $pdf->SetLineWidth(0.2);
-        if ($f->isAnnulee() && $f->getMotifAnnulation() !== '') {
+        $pdf->SetFillColor(...PdfCharte::FORET);
+        $pdf->RoundedRect(115, $y, 80, 40, 5, 'F');
+        $taux = rtrim(rtrim(number_format($f->getTauxTva(), 2, ',', ''), '0'), ',');
+        $lignesTotaux = [['Total HT', self::montant($f->getMontantHt())], ['TVA ' . $taux . ' %', self::montant($f->getMontantTva())]];
+        foreach ($lignesTotaux as $k => [$label, $valeur]) {
             $pdf->SetFont('Helvetica', '', 9);
-            $pdf->MultiCell(180, 5, self::t('Motif d’annulation : ' . $f->getMotifAnnulation()));
+            $pdf->SetTextColor(200, 220, 210);
+            $pdf->SetXY(121, $y + 5 + $k * 7);
+            $pdf->Cell(34, 6, $t($label), 0, 0);
+            $pdf->SetTextColor(255, 255, 255);
+            $pdf->SetFont('Helvetica', 'B', 9.5);
+            $pdf->Cell(34, 6, $t($valeur), 0, 0, 'R');
+        }
+        $pdf->SetDrawColor(46, 80, 62);
+        $pdf->Line(121, $y + 21, 189, $y + 21);
+        $pdf->SetFont('Helvetica', 'B', 8);
+        $pdf->SetTextColor(...PdfCharte::MENTHE);
+        $pdf->SetXY(121, $y + 24);
+        $pdf->Cell(68, 4, $t('TOTAL TTC'), 0, 0);
+        $pdf->SetFont('Helvetica', 'B', 17);
+        $pdf->SetTextColor(255, 255, 255);
+        $pdf->SetXY(121, $y + 29);
+        $pdf->Cell(68, 8, $t(self::montant($f->getMontantTtc())), 0, 0, 'R');
+
+        [$c1, $c2, $couleur] = match ($f->getStatut()) {
+            'payee'   => ['PAYÉE', $f->getDatePaiement() !== '' ? 'le ' . date('d/m/Y', strtotime($f->getDatePaiement()) ?: time()) : 'Paiement reçu', PdfCharte::VERT],
+            'annulee' => ['ANNULÉE', $f->getDateAnnulation() !== '' ? 'le ' . date('d/m/Y', strtotime($f->getDateAnnulation()) ?: time()) : 'Facture annulée', PdfCharte::ROUGE],
+            default   => ['À PAYER', $f->getModePaiement() === 'carte' ? 'Paiement par carte' : 'À la livraison', PdfCharte::AMBRE],
+        };
+        PdfCharte::cachet($pdf, 58, $y + 18, $c1, $c2, $couleur);
+
+        $y += 48;
+        if ($f->isAnnulee() && $f->getMotifAnnulation() !== '') {
+            $pdf->SetFillColor(252, 236, 233);
+            $motif = $pdf->WrapText(170, $t('Motif d’annulation : ' . $f->getMotifAnnulation()));
+            $pdf->RoundedRect(15, $y, 180, 6 + 5 * count($motif), 3, 'F');
+            $pdf->SetFont('Helvetica', '', 9);
+            $pdf->SetTextColor(...PdfCharte::ROUGE);
+            foreach ($motif as $k => $ligne) {
+                $pdf->SetXY(19, $y + 3 + $k * 5);
+                $pdf->Cell(172, 5, $ligne, 0, 0);
+            }
+            $y += 10 + 5 * count($motif);
         }
 
-        // ---------- Pied de page ----------
-        $pdf->SetAutoPageBreak(false);
-        $pdf->SetTextColor(...self::GRIS);
-        $pdf->SetFont('Helvetica', '', 8);
-        $pdf->SetXY(15, 280);
-        $pdf->MultiCell(180, 4, self::t('Prix exprimés en dinars tunisiens, TVA incluse. Facture générée automatiquement par AgriNoVa le '
-            . date('d/m/Y', strtotime($f->getDateFacture()) ?: time()) . ' à partir de la commande enregistrée ; elle ne peut plus être modifiée.'), 0, 'C');
+        // ---------- Mentions ----------
+        $pdf->SetFont('Helvetica', 'I', 7.8);
+        $pdf->SetTextColor(...PdfCharte::GRIS);
+        $pdf->SetXY(15, max($y, 262));
+        $pdf->MultiCell(180, 4, $t('Prix exprimés en dinars tunisiens, TVA incluse. Facture générée automatiquement par AgriNoVa le '
+            . $dateFacture . ' à partir de la commande enregistrée ; elle ne peut plus être modifiée. Merci pour votre confiance.'), 0, 'C');
 
         return $pdf->Output('S', $f->getNumero() . '.pdf');
     }
