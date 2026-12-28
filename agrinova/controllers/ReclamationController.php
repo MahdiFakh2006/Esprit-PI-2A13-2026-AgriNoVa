@@ -8,7 +8,6 @@
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/NotificationController.php';
 require_once __DIR__ . '/AiService.php';
-require_once __DIR__ . '/../lib/SimplePdf.php';
 require_once __DIR__ . '/../models/ReclamationModel.php';
 require_once __DIR__ . '/../models/ReponseModel.php';
 require_once __DIR__ . '/../models/EvaluationModel.php';
@@ -716,68 +715,189 @@ class ReclamationController
     // TÉLÉCHARGEMENT PDF
     // ==============================================================
 
-    /** Génère le PDF d'une réclamation (fil d'échanges et évaluation inclus). Renvoie le contenu binaire. */
+    /** Génère le PDF d'une réclamation (fil d'échanges et évaluation inclus). Renvoie le contenu binaire.
+     *  Charte commune des PDF AgriNoVa (controllers/PdfCharte.php) : bandeau, pastilles, bulles d'échanges, pages numérotées. */
     public function buildPdf(ReclamationModel $rec, array $reponses, ?EvaluationModel $eval, bool $forAdmin = false): string
     {
-        $green = [0.24, 0.48, 0.33];
-        $grey = [0.42, 0.42, 0.42];
-        $pdf = new SimplePdf();
-
-        $pdf->text('AgriNoVa · Réclamations et support', 10, true, $green);
-        $pdf->text('Réclamation n° ' . $rec->getId(), 20, true);
-        $pdf->rule();
-
-        $champ = static function (SimplePdf $pdf, string $label, string $valeur) use ($grey): void {
-            $pdf->text(mb_strtoupper($label), 8, true, $grey);
-            $pdf->text($valeur, 11);
-            $pdf->space(3);
+        require_once __DIR__ . '/PdfCharte.php';
+        $t = [PdfCharte::class, 't'];
+        $pdf = PdfCharte::nouveauPdf();
+        $pdf->SetTitle($t('Réclamation n° ' . $rec->getId()));
+        $pdf->SetAuthor('AgriNoVa');
+        $pdf->SetMargins(15, 26, 15);
+        $pdf->SetAutoPageBreak(false);           // les sauts de page sont gérés bloc par bloc (bulles)
+        PdfCharte::piedDePage($pdf, 'AgriNoVa · Réclamations et support · document généré le ' . date('d/m/Y à H:i'));
+        $pdf->AddPage();
+        $limite = 276.0;
+        $suite = 'Réclamation n° ' . $rec->getId();
+        $y = PdfCharte::bandeau($pdf, 'Réclamation', 'N° ' . $rec->getId(), 'Réclamations et support') + 10;
+        $place = function (float $h) use ($pdf, &$y, $limite, $suite): void {
+            if ($y + $h > $limite) {
+                $pdf->AddPage();
+                $y = PdfCharte::enTeteSuite($pdf, $suite);
+            }
         };
-        $champ($pdf, 'Sujet', $rec->getSujet());
-        $champ($pdf, 'Catégorie', self::categorieLabel($rec->getCategorie()));
-        $champ($pdf, 'Statut', self::statutLabel($rec->getStatut()));
-        $champ($pdf, 'Déposée le', self::formatDate($rec->getDateCreation()));
-        $champ($pdf, 'Auteur', $rec->getAuteurNom() . ($forAdmin ? ' (' . $rec->getAuteurEmail() . ')' : ''));
+
+        // ---------- Pastilles + sujet ----------
+        $resolue = $rec->isResolue();
+        $x = 15;
+        $x += PdfCharte::pastille($pdf, $x, $y, self::statutLabel($rec->getStatut()),
+            $resolue ? PdfCharte::MENTHE_PALE : [253, 239, 214], $resolue ? PdfCharte::VERT : PdfCharte::AMBRE) + 3;
+        $x += PdfCharte::pastille($pdf, $x, $y, self::categorieLabel($rec->getCategorie()), PdfCharte::CREME, PdfCharte::TEXTE2) + 3;
         if ($forAdmin) {
-            $champ($pdf, 'Priorité', self::prioriteLabel($rec->getPriorite()));
-            $champ($pdf, 'Date limite (SLA)', self::formatDate($rec->getDateLimite()) . ' — ' . self::slaInfo($rec)['label']);
+            [$pf, $pe] = match ($rec->getPriorite()) {
+                'urgente' => [[252, 228, 225], PdfCharte::ROUGE],
+                'moyenne' => [[253, 239, 214], PdfCharte::AMBRE],
+                default   => [PdfCharte::CREME, PdfCharte::TEXTE2],
+            };
+            PdfCharte::pastille($pdf, $x, $y, 'Priorité ' . strtolower(self::prioriteLabel($rec->getPriorite())), $pf, $pe);
         }
-        if ($rec->isResolue()) {
-            $champ($pdf, 'Résolue le', self::formatDate($rec->getDateResolution()));
+        $y += 9;
+        $pdf->SetFont('Helvetica', 'B', 16);
+        $pdf->SetTextColor(...PdfCharte::ENCRE);
+        foreach ($pdf->WrapText(180, $t($rec->getSujet())) as $ligne) {
+            $pdf->SetXY(15, $y);
+            $pdf->Cell(180, 7.5, $ligne, 0, 0);
+            $y += 7.5;
         }
+        $y += 5;
 
-        $pdf->rule();
-        $pdf->text('Description', 13, true);
-        $pdf->space(2);
-        $pdf->text($rec->getDescription(), 11);
+        // ---------- Informations ----------
+        $infos = [['Déposée le', self::formatDate($rec->getDateCreation())],
+                  ['Auteur', $rec->getAuteurNom()]];
+        if ($forAdmin) {
+            $infos[] = ['E-mail', $rec->getAuteurEmail()];
+            $infos[] = ['Date limite (SLA)', self::formatDate($rec->getDateLimite())];
+            $infos[] = ['Délai', self::slaInfo($rec)['label']];
+        }
+        if ($resolue) {
+            $infos[] = ['Résolue le', self::formatDate($rec->getDateResolution())];
+        }
+        $parLigne = 3;
+        $largeur = (180 - ($parLigne - 1) * 4) / $parLigne;
+        foreach (array_chunk($infos, $parLigne) as $groupe) {
+            $place(19);
+            foreach ($groupe as $k => [$label, $valeur]) {
+                $cx = 15 + $k * ($largeur + 4);
+                $pdf->SetFillColor(...PdfCharte::PAPIER);
+                $pdf->SetDrawColor(...PdfCharte::LIGNE);
+                $pdf->SetLineWidth(0.3);
+                $pdf->RoundedRect($cx, $y, $largeur, 16, 3, 'FD');
+                $pdf->SetFont('Helvetica', 'B', 6.8);
+                $pdf->SetTextColor(...PdfCharte::GRIS);
+                $pdf->SetXY($cx + 3, $y + 2.5);
+                $pdf->Cell($largeur - 6, 4, $t(PdfCharte::maj($label)), 0, 0);
+                $pdf->SetFont('Helvetica', 'B', 9);
+                $pdf->SetTextColor(...PdfCharte::ENCRE);
+                $v = $t($valeur);
+                while ($pdf->GetStringWidth($v) > $largeur - 7 && strlen($v) > 4) {
+                    $v = substr($v, 0, -4) . '...';
+                }
+                $pdf->SetXY($cx + 3, $y + 8);
+                $pdf->Cell($largeur - 6, 5, $v, 0, 0);
+            }
+            $y += 20;
+        }
+        $y += 4;
 
-        $pdf->space(6);
-        $pdf->rule();
-        $pdf->text('Échanges avec le support (' . count($reponses) . ')', 13, true);
-        $pdf->space(2);
+        // Bloc de texte arrondi, coupé entre les pages si besoin. $fond, $bord, $x, $w, en-tête facultatif.
+        $bloc = function (string $texte, array $fond, ?array $bord, float $bx, float $bw, ?string $entete = null, array $couleurEntete = PdfCharte::VERT)
+                use ($pdf, $t, &$y, $place, $limite): void {
+            $pdf->SetFont('Helvetica', '', 10);
+            $lignes = $pdf->WrapText($bw - 10, $t($texte));
+            $premier = true;
+            while ($lignes) {
+                $place(($entete !== null && $premier ? 6 : 0) + 6 + 5.2 * min(3, count($lignes)) + 4);
+                $dispo = (int) floor(($limite - $y - 10 - ($entete !== null && $premier ? 6 : 0)) / 5.2);
+                $morceau = array_splice($lignes, 0, max(1, $dispo));
+                $h = 6 + 5.2 * count($morceau) + ($entete !== null && $premier ? 6 : 0);
+                $pdf->SetFillColor(...$fond);
+                if ($bord !== null) {
+                    $pdf->SetDrawColor(...$bord);
+                    $pdf->SetLineWidth(0.3);
+                }
+                $pdf->RoundedRect($bx, $y, $bw, $h, 4, $bord !== null ? 'FD' : 'F');
+                $ty = $y + 3;
+                if ($entete !== null && $premier) {
+                    $pdf->SetFont('Helvetica', 'B', 8.3);
+                    $pdf->SetTextColor(...$couleurEntete);
+                    $pdf->SetXY($bx + 5, $ty);
+                    $pdf->Cell($bw - 10, 5, $t($entete), 0, 0);
+                    $ty += 6;
+                }
+                $pdf->SetFont('Helvetica', '', 10);
+                $pdf->SetTextColor(...PdfCharte::ENCRE);
+                foreach ($morceau as $ligne) {
+                    $pdf->SetXY($bx + 5, $ty);
+                    $pdf->Cell($bw - 10, 5.2, $ligne, 0, 0);
+                    $ty += 5.2;
+                }
+                $y += $h + ($lignes ? 0 : 4);
+                $premier = false;
+            }
+        };
+
+        // ---------- Description ----------
+        $place(20);
+        PdfCharte::titreSection($pdf, $y, 'Description');
+        $y += 9;
+        $bloc($rec->getDescription() !== '' ? $rec->getDescription() : '—', PdfCharte::PAPIER, PdfCharte::LIGNE, 15, 180);
+        $y += 4;
+
+        // ---------- Échanges (bulles) ----------
+        $place(20);
+        PdfCharte::titreSection($pdf, $y, 'Échanges avec le support (' . count($reponses) . ')');
+        $y += 9;
         if (!$reponses) {
-            $pdf->text('Aucun échange pour le moment.', 10, false, $grey);
+            $pdf->SetFont('Helvetica', 'I', 9.5);
+            $pdf->SetTextColor(...PdfCharte::GRIS);
+            $pdf->SetXY(20, $y);
+            $pdf->Cell(170, 5, $t('Aucun échange pour le moment.'), 0, 0);
+            $y += 10;
         }
         foreach ($reponses as $p) {
             /** @var ReponseModel $p */
-            $role = $p->getAuteurRole() === 'admin' ? 'Support' : ($forAdmin ? 'Client' : 'Moi');
-            $pdf->text($p->getAuteurNom() . ' (' . $role . ') — ' . self::formatDate($p->getDateReponse()), 9, true, $green);
-            $pdf->text($p->getMessage(), 10.5, false, [0, 0, 0], 12);
-            $pdf->space(5);
+            $support = $p->getAuteurRole() === 'admin';
+            $role = $support ? 'Support' : ($forAdmin ? 'Client' : 'Moi');
+            $entete = $p->getAuteurNom() . ' · ' . $role . ' · ' . self::formatDate($p->getDateReponse());
+            $support
+                ? $bloc($p->getMessage(), PdfCharte::MENTHE_PALE, null, 15, 150, $entete, PdfCharte::VERT)
+                : $bloc($p->getMessage(), PdfCharte::CREME, null, 45, 150, $entete, PdfCharte::TEXTE2);
         }
 
+        // ---------- Évaluation ----------
         if ($eval !== null) {
-            $pdf->rule();
-            $pdf->text('Évaluation de la satisfaction', 13, true);
-            $pdf->space(2);
-            $pdf->text('Note : ' . $eval->getNote() . ' / 5', 11, true);
-            if ($eval->getCommentaire() !== '') {
-                $pdf->text('Commentaire : ' . $eval->getCommentaire(), 10.5);
+            $commentaire = $eval->getCommentaire();
+            $pdf->SetFont('Helvetica', 'I', 10);
+            $lignes = $commentaire !== '' ? $pdf->WrapText(160, $t('« ' . $commentaire . ' »')) : [];
+            $h = 22 + 5.2 * count($lignes);
+            $place($h + 14);
+            $y += 2;
+            PdfCharte::titreSection($pdf, $y, 'Évaluation de la satisfaction');
+            $y += 9;
+            $pdf->SetFillColor(...PdfCharte::FORET);
+            $pdf->RoundedRect(15, $y, 180, $h, 5, 'F');
+            for ($k = 1; $k <= 5; $k++) {
+                PdfCharte::etoile($pdf, 24 + ($k - 1) * 8, $y + 9, 3, $k <= $eval->getNote());
             }
+            $pdf->SetFont('Helvetica', 'B', 13);
+            $pdf->SetTextColor(255, 255, 255);
+            $pdf->SetXY(66, $y + 5.5);
+            $pdf->Cell(60, 7, $eval->getNote() . ' / 5', 0, 0);
+            $pdf->SetFont('Helvetica', '', 8.5);
+            $pdf->SetTextColor(...PdfCharte::MENTHE);
+            $pdf->SetXY(120, $y + 6);
+            $pdf->Cell(70, 6, $t('le ' . self::formatDate($eval->getDateEvaluation(), false)), 0, 0, 'R');
+            $pdf->SetFont('Helvetica', 'I', 10);
+            $pdf->SetTextColor(230, 240, 235);
+            foreach ($lignes as $k => $ligne) {
+                $pdf->SetXY(20, $y + 17 + $k * 5.2);
+                $pdf->Cell(170, 5.2, $ligne, 0, 0);
+            }
+            $y += $h + 4;
         }
 
-        $pdf->space(10);
-        $pdf->text('Document généré le ' . date('d/m/Y à H:i') . ' depuis la plateforme AgriNoVa.', 8, false, $grey);
-        return $pdf->output();
+        return $pdf->Output('S', 'reclamation-' . $rec->getId() . '.pdf');
     }
 
     // ==============================================================

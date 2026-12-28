@@ -1,7 +1,7 @@
 <?php
 /**
  * views/mes_formations.php — FRONT OFFICE : inscriptions de l'agriculteur connecté
- * (historique, support de cours, annulation avant la date, avis de 1 à 5 après la formation).
+ * (historique, support de cours, attestation PDF si présence validée, annulation avant la date, avis de 1 à 5 après la formation).
  * Attend : $inscriptions (InscriptionModel[]), $csrfToken
  */
 $title = 'Mes formations';
@@ -19,7 +19,7 @@ ob_start();
         <p class="muted">Vous n’êtes inscrit à aucune formation pour l’instant.</p>
     <?php else: ?>
         <table class="table f-table">
-            <thead><tr><th>Formation</th><th>Date</th><th>Statut</th><th>Support</th><th>Mon avis</th><th class="right">Actions</th></tr></thead>
+            <thead><tr><th>Formation</th><th>Date</th><th>Statut</th><th>Support</th><th>Attestation</th><th>Mon avis</th><th class="right">Actions</th></tr></thead>
             <tbody>
             <?php foreach ($inscriptions as $i): $ts = strtotime($i->getDateFormation()); ?>
                 <tr>
@@ -33,6 +33,18 @@ ob_start();
                     <td>
                         <?php if ($i->getSupportCours() !== null && $i->getStatut() !== 'annule'): ?>
                             <a href="index.php?action=formation_support&amp;id=<?= (int) $i->getIdFormation() ?>">PDF</a>
+                        <?php else: ?><span class="muted">—</span><?php endif; ?>
+                    </td>
+                    <td>
+                        <?php if (AttestationService::estDisponible($i)): /* M6 : présence validée par le formateur */ ?>
+                            <span class="f-attest-links">
+                                <a class="btn btn-small btn-primary" href="index.php?action=formation_attestation&amp;id=<?= (int) $i->getId() ?>">Télécharger</a>
+                                <a href="index.php?action=formation_attestation&amp;id=<?= (int) $i->getId() ?>&amp;voir=1" target="_blank" rel="noopener">Voir</a>
+                            </span>
+                        <?php elseif ($i->getStatut() === 'inscrit' && $i->isFormationPassee() && $i->getStatutFormation() !== 'annulee'): ?>
+                            <span class="muted">En attente de la présence</span>
+                        <?php elseif ($i->getStatut() === 'inscrit'): ?>
+                            <span class="muted">Après la formation</span>
                         <?php else: ?><span class="muted">—</span><?php endif; ?>
                     </td>
                     <td>
